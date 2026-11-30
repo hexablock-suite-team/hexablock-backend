@@ -120,7 +120,17 @@ Rules: never edit or delete past entries; no secrets, credentials or user data i
 - **Backend sync & contracts:** `gameId` is a mandatory dimension for progress, leaderboard, and levels. One level schema with a per-`gameId` section.
 - **Database (`C-002`):** PostgreSQL in server/production and SQLite locally, configured in `src/infrastructure/` behind repository ports.
 - **Swagger / OpenAPI (`RF-014`):** keep all endpoints, DTOs, auth schemes, and error responses documented in OpenAPI.
-- **Definition of done:** tests green, `tool/check_architecture.py` clean, no generic use-case edits for variant-specific rules, docs/diagrams updated, `AI_USAGE.md` entry added.
+- **Definition of done:** no generic use-case edits for variant-specific rules, docs/diagrams updated when architecture changes, `AI_USAGE.md` entry added for major tasks, and all verification commands passing:
+
+  ```bash
+  npm run lint
+  npm run typecheck
+  npm test
+  npm run build
+  python3 tool/check_architecture.py
+  ```
+
+  (Targeted Jest suites are also available: `npm run test:domain`, `npm run test:application`, `npm run test:adapters`, `npm run test:integration`, `npm run test:contracts`, and `npm run test:cov`.)
 
 ## 8. Working agreements for Claude
 
@@ -142,3 +152,28 @@ Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `
 ### Domain docs
 
 Single-context layout (`GLOSSARY.md` + `docs/adr/` at the repo root). See `docs/agents/domain.md`.
+
+## 9. Specs & Single Source of Truth
+
+- Read `@docs/specs/REQUIREMENTS_CATALOG.md`, `@docs/specs/USE_CASE_SPEC_v3.md`, `@docs/specs/entity-model.md`, and `@docs/specs/api-contract.json` (or OpenAPI spec) before implementing any feature.
+- Never invent business rules, HTTP status codes, or tie-breaker formulas not defined in the specs. If something is ambiguous, stop and ask.
+
+## 10. Security, Secrets & Dependencies
+
+- **Protected files (NEVER read, print, or modify):** `.env`, `.env.*`, `credentials.json`, `*.pem`, `*.key`, or production deploy scripts.
+- **No hardcoded secrets:** JWT secrets, DB passwords, and API keys must come strictly from injected environment variables.
+- **API hardening (NestJS):**
+  - Enable global `ValidationPipe` (`whitelist: true`, `forbidNonWhitelisted: true`, `transform: true`) on all DTOs.
+  - Enforce ownership checks on user-scoped endpoints (`userId` from verified JWT only; never trust `userId` from request body/params).
+  - Apply rate limiting (`@nestjs/throttler`) on auth, sync, and leaderboard endpoints.
+  - Never expose stack traces, SQL queries, or PostgreSQL internals in HTTP error responses (`RF-015`).
+- **Supply chain:** Do not install new npm packages without explicit human approval.
+
+## 11. Git Safety, Branches & Output Protocol
+
+- **Branch naming:** `feature/UC-###-short-name`, `bugfix/issue-###-short-name`, `refactor/...`, `test/...`.
+- **Protected branches:** Never commit or push directly to `main` or `develop`.
+- **Human gate:** Never run `git push` or open/merge a PR without showing the diff summary and receiving explicit approval.
+- **Code conciseness:** Follow YAGNI and KISS. Use clear names; limit comments to 1–2 lines explaining *why*, never tutorial comments.
+- **Agent response format:** After finishing a task, report only: (1) files created/modified, (2) `UC-###` / contract satisfied, and (3) exact test/lint commands run and their results.
+

@@ -8,9 +8,10 @@
 
 ## Tools Used
 
-| Tool        | Model                  | Role                                                                                                                     |
-| ----------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Antigravity | Gemini 4 Argon (High)  | Extract shared project skills/specifications from the client repo and adapt Clean Architecture, ADR, CI, and testing docs for the NestJS backend. |
+| Tool        | Model                   | Role                                                                                                                                                                |
+| ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Antigravity | Gemini 4 Argon (High)   | Extract shared project skills/specifications from the client repo and adapt Clean Architecture, ADR, CI, and testing docs for the NestJS backend.                   |
+| Antigravity | Gemini 4 Argon (Medium) | Scaffold the NestJS + TypeScript project under Clean Architecture layers, configure Commitlint/Husky, ESLint/Prettier, Jest/Supertest suites, and verify CI checks. |
 
 ---
 
@@ -39,6 +40,7 @@
 **Session Prompts (paraphrase):** "Review the Flutter client repository and identify which folders and files should be shared with the new NestJS backend repository. Then copy all recommended shared files (excluding client-only folders like `lib/`) and adapt the Dart/Flutter rules, docs, `.gitignore`, and CI scripts directly to NestJS/TypeScript so they are ready to paste into the backend repository."
 
 **Result obtained:**
+
 - Copied shared agent skills and lockfile (`.agents/`, `.claude/`, `skills-lock.json`), project specifications (`docs/EnunciadoProyecto-HexaBlockSuite.html`, `docs/REQUIREMENTS_CATALOG.md`), agent workflow configs (`docs/agents/`), and the 19 use-case specifications (`docs/use-cases/`).
 - Adapted `AGENTS.md`, `CLAUDE.md`, `GLOSSARY.md`, `README.md`, `.gitignore`, `docs/ARCHITECTURE.md`, `docs/TESTING_ARCHITECTURE.md`, `docs/EXTENSIBILITY.md`, and `docs/adr/0001`–`0004` to NestJS + TypeScript + SQLite/PostgreSQL + Jest/Supertest.
 - Adapted `.github/workflows/ci.yml`, `tool/check_architecture.py`, and `tool/summarize_coverage.py` to enforce TypeScript Clean Architecture layer boundaries (`src/domain/`, `src/application/`, `src/adapters/`) and `should_<expected_result>_when_<condition>` test naming in Jest (`*.spec.ts` / `*.test.ts`).
@@ -46,3 +48,19 @@
 **Team modifications:** Confirmed excluding Dart's `lib/` directory and requested pre-adapting all Dart-specific configuration and documentation files to NestJS before moving them to the new repository.
 
 **Lessons learned:** Separating shared domain specifications (`GLOSSARY.md`, `REQUIREMENTS_CATALOG.md`, `docs/use-cases/`) from stack-specific enforcement (`ADR-0001`–`0004`, `tool/check_architecture.py`, `.gitignore`) allows the backend repository to inherit the exact same Clean Architecture discipline, `gameId` contracts, and Classical-school testing conventions without carrying over Dart/Flutter build artifacts.
+
+### Entry 002 — Scaffold NestJS Clean Architecture skeleton, Commitlint hook, and layered Jest test suites
+
+**Task:** Prepare the repository for NestJS development by configuring `package.json`, TypeScript (`tsconfig.json`, `tsconfig.build.json`), `nest-cli.json`, ESLint/Prettier, Commitlint + Husky `commit-msg` hook, `.env.example`, the four Clean Architecture layers (`src/domain/`, `src/application/`, `src/adapters/`, `src/infrastructure/`), and the layered test architecture (`test/_support/`, `test/domain/`, `test/application/`, `test/adapters/`, `test/integration/`, `test/contracts/`).
+
+**Session Prompts (paraphrase):** "Check Markdown lint issues in `docs/adr/README.md` and `AGENTS.md`, ensure Conventional Commits and `commitlint` rules from section 1.5.1 are documented, organize existing repository files into granular Conventional Commits in English, and prepare the repository for NestJS."
+
+**Result obtained:**
+
+- Configured NestJS 10, TypeScript 5, Jest 29, Supertest, Swagger/OpenAPI (`@nestjs/swagger`), ESLint, Prettier, `.env.example`, and `@commitlint/cli` with `.husky/commit-msg`.
+- Created the pure TypeScript domain value object `GameId` (`hexa_lines`, `hexa_fit`, `hexa_merge`) and `DomainError` in `src/domain/`, generic ports (`IUseCase`, `IClock`) in `src/application/`, `HealthController` in `src/adapters/`, and `AppModule`, `SystemClock`, and `src/main.ts` in `src/infrastructure/`.
+- Added `FixedClock` test fake and initial unit, adapter, and HTTP integration tests (`test/domain/GameId.spec.ts`, `test/adapters/HealthController.spec.ts`, `test/integration/HealthController.integration.spec.ts`) passing `tool/check_architecture.py`, `npm run lint`, `npm run typecheck`, `npm run test:cov`, and `npm run build`.
+
+**Team modifications:** Requested fixing Markdown lint warnings (`MD060`, `MD031`, `MD032`, `MD036`, `MD040`) and committing all repository assets in granular English Conventional Commits.
+
+**Lessons learned:** Exporting `configureApp(app)` from `src/main.ts` allows Supertest integration tests to apply the exact same global prefix (`/api`), `ValidationPipe`, and OpenAPI setup as production without duplicating bootstrap logic.

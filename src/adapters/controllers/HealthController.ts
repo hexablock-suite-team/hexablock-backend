@@ -1,0 +1,29 @@
+import { Controller, Get, Inject } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { CLOCK_PORT, IClock } from '../../application';
+import { GameId } from '../../domain';
+
+export interface HealthStatusResponseDto {
+  status: 'ok';
+  service: 'hexablock-backend';
+  supportedVariants: readonly string[];
+  timestamp: string;
+}
+
+@ApiTags('health')
+@Controller('health')
+export class HealthController {
+  constructor(@Inject(CLOCK_PORT) private readonly clock: IClock) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Verify backend status and active HexaBlock game variants' })
+  @ApiOkResponse({ description: 'Service is healthy and returns supported gameIds.' })
+  public getHealth(): HealthStatusResponseDto {
+    return {
+      status: 'ok',
+      service: 'hexablock-backend',
+      supportedVariants: GameId.supportedValues(),
+      timestamp: this.clock.now().toISOString(),
+    };
+  }
+}

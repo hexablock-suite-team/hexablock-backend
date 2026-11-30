@@ -1,0 +1,179 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '20'
+
+permissions:
+  contents: read
+
+jobs:
+  architecture-guards:
+    name: Architecture Guards
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Clean Architecture imports and test conventions
+        run: python3 tool/check_architecture.py
+
+  lint-and-typecheck:
+    name: Lint & Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check if Node project is initialized
+        id: check-pkg
+        run: |
+          if [ -f package.json ]; then
+            echo "has_pkg=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_pkg=false" >> "$GITHUB_OUTPUT"
+            echo "No package.json found yet — skipping Lint & Typecheck." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check-pkg.outputs.has_pkg == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        if: steps.check-pkg.outputs.has_pkg == 'true'
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Run linter and TypeScript typecheck
+        if: steps.check-pkg.outputs.has_pkg == 'true'
+        run: |
+          npm run lint --if-present
+          if [ -f tsconfig.json ]; then
+            npx tsc --noEmit
+          fi
+
+  test-and-coverage:
+    name: Tests & Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check if Node project is initialized
+        id: check-pkg
+        run: |
+          if [ -f package.json ]; then
+            echo "has_pkg=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_pkg=false" >> "$GITHUB_OUTPUT"
+            echo "No package.json found yet — skipping Tests & Coverage." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check-pkg.outputs.has_pkg == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        if: steps.check-pkg.outputs.has_pkg == 'true'
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Run Jest suites with informational coverage
+        if: steps.check-pkg.outputs.has_pkg == 'true'
+        run: |
+          set -euo pipefail
+          rm -rf coverage
+          if npm run | grep -q "test:cov"; then
+            npm run test:cov -- --passWithNoTests
+          else
+            npm test -- --coverage --passWithNoTests
+          fi
+
+      - name: Summarize informational line coverage (ADR-0004)
+        if: always() && hashFiles('coverage/**') != ''
+        run: python3 tool/summarize_coverage.py coverage >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build
+    needs: [architecture-guards, lint-and-typecheck, test-and-coverage]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check if Node project is initialized
+        id: check-pkg
+        run: |
+          if [ -f package.json ]; then
+            echo "has_pkg=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_pkg=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.check-pkg.outputs.has_pkg == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        if: steps.check-pkg.outputs.has_pkg == 'true'
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Build NestJS application
+        if: steps.check-pkg.outputs.has_pkg == 'true'
+        run: npm run build --if-present
+
+  ci-gate:
+    name: CI Gate
+    needs: [architecture-guards, lint-and-typecheck, test-and-coverage, build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify all required CI jobs succeeded
+        env:
+          ARCH_RESULT: ${{ needs.architecture-guards.result }}
+          LINT_RESULT: ${{ needs.lint-and-typecheck.result }}
+          TEST_RESULT: ${{ needs.test-and-coverage.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
+        run: |
+          set -euo pipefail
+          FAILED=0
+
+          for pair in \
+            "Architecture Guards:$ARCH_RESULT" \
+            "Lint & Typecheck:$LINT_RESULT" \
+            "Tests & Coverage:$TEST_RESULT" \
+            "Build:$BUILD_RESULT"; do
+            NAME="${pair%%:*}"
+            STATUS="${pair##*:}"
+            if [ "$STATUS" != "success" ]; then
+              echo "::error::$NAME finished with status '$STATUS' (expected 'success')."
+              FAILED=1
+            fi
+          done
+
+          exit "$FAILED"

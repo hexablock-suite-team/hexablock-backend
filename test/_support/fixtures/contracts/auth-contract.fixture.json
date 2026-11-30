@@ -1,0 +1,55 @@
+{
+  "contractVersion": "1.0.0",
+  "basePath": "/api/v1/auth",
+  "endpoints": {
+    "register": {
+      "method": "POST",
+      "path": "/api/v1/auth/register",
+      "successStatus": 201,
+      "sampleRequest": {
+        "username": "ana_player",
+        "email": "Ana@Example.com",
+        "password": "StrongPass123!"
+      },
+      "expectedResponseShape": {
+        "requiredTopLevelKeys": ["accessToken", "expiresInSeconds", "user"],
+        "requiredUserKeys": ["id", "username", "email", "role"],
+        "forbiddenKeys": ["password", "passwordHash"],
+        "expectedNormalizedEmail": "ana@example.com",
+        "expectedDefaultRole": "PLAYER"
+      }
+    },
+    "login": {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "successStatus": 200,
+      "sampleRequest": {
+        "identifier": "ana@example.com",
+        "password": "StrongPass123!"
+      },
+      "expectedResponseShape": {
+        "requiredTopLevelKeys": ["accessToken", "expiresInSeconds", "user"],
+        "requiredUserKeys": ["id", "username", "email", "role"],
+        "forbiddenKeys": ["password", "passwordHash"]
+      }
+    },
+    "logout": {
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "successStatus": 200,
+      "expectedResponseShape": {
+        "requiredTopLevelKeys": ["loggedOut", "timestamp"]
+      }
+    },
+    "errorEnvelope": {
+      "requiredKeys": ["statusCode", "code", "message", "timestamp", "path"],
+      "forbiddenKeys": ["stack", "sql", "query", "driverError"],
+      "statusCodes": {
+        "invalidInput": 400,
+        "invalidCredentials": 401,
+        "expiredOrInvalidToken": 401,
+        "duplicateAccount": 409
+      }
+    }
+  }
+}

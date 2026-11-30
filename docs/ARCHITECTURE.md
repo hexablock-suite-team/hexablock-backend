@@ -12,10 +12,10 @@ Dependencies point **inward only**:
 
 | Layer | Directory | Responsibilities | Allowed Imports |
 |---|---|---|---|
-| **Domain** | `src/domain/` | Entities (`PlayerAccount`, `Progress`, `LevelDefinition`), Value Objects (`GameId`, `LevelRecord`, `LeaderboardEntry`, `Coord`, `Shape`, `Piece`), monotonic merge rules (`BR-G3`), leaderboard tie-breakers (`BR-G4`), variant validation strategies (`IGameVariantPolicy`, `ILevelValidationStrategy`). | TypeScript standard library only (`ADR-0002`). Zero `@nestjs/*`, ORM, or third-party packages. |
+| **Domain** | `src/domain/` | Entities (`User` / `PlayerAccount`, `Progress`, `LevelDefinition`), Value Objects (`GameId`, `LevelRecord`, `LeaderboardEntry`, `LevelFigure`, `LevelPiece`), monotonic merge rules (`BR-G3`), leaderboard tie-breakers (`BR-G4`), variant validation strategies (`IGameVariantPolicy`, `ILevelValidationStrategy`). | TypeScript standard library only (`ADR-0002`). Zero `@nestjs/*`, ORM, or third-party packages. |
 | **Application** | `src/application/` | Variant-agnostic use cases (`RegisterUserUseCase`, `LoginUserUseCase`, `SyncProgressUseCase`, `GetLeaderboardUseCase`, `GetLevelsUseCase`, `UpsertLevelUseCase`), ports (`IUserRepository`, `IProgressRepository`, `ILevelRepository`, `IPasswordHasher`, `ITokenService`, `IClock`), and AOP use-case decorators (`LoggingUseCaseDecorator`, `PerformanceMetricsDecorator`, `CachingUseCaseDecorator`, `AuthorizationUseCaseDecorator`). | `src/domain/` and `src/application/` only. |
 | **Interface Adapters** | `src/adapters/` | HTTP Controllers, request/response DTOs, domain ↔ persistence/HTTP mappers, repository adapter implementations, and HTTP exception translators (`RF-015`). | `src/domain/`, `src/application/`, and `src/adapters/`. |
-| **Infrastructure** | `src/infrastructure/` | NestJS modules & dependency injection wiring, ORM/Database drivers (**SQLite** locally and **PostgreSQL** in production per `C-002`), JWT/bcrypt drivers, Swagger/OpenAPI bootstrap (`RF-014`), environment configuration. | All layers and third-party libraries. |
+| **Infrastructure** | `src/infrastructure/` | NestJS modules & dependency injection wiring, TypeORM with PostgreSQL 16 (local development via Docker Compose & production per `C-002`), JWT/bcrypt drivers, Swagger/OpenAPI bootstrap (`RF-014`), environment configuration. | All layers and third-party libraries. |
 
 ## 3. Aspect-Oriented Programming (AOP) Strategy
 
@@ -25,6 +25,3 @@ Cross-cutting concerns (`RNF-08`) are implemented **without external AOP librari
 export interface IUseCase<TInput, TOutput> {
   execute(input: TInput): Promise<TOutput>;
 }
-```
-
-Because use cases are parameterized by `gameId` rather than duplicated per game variant, wrapping a single generic use case (such as `SyncProgressUseCase` or `GetLeaderboardUseCase`) with `LoggingUseCaseDecorator`, `PerformanceMetricsDecorator`, or `CachingUseCaseDecorator` automatically applies the aspect across all variants (`hexa_lines`, `hexa_fit`, `hexa_merge`).

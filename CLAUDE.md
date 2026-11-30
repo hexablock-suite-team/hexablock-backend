@@ -14,7 +14,7 @@ Layers (inner → outer): `src/domain/` → `src/application/` → `src/adapters
 | `src/domain/` | Entities, Value Objects (`GameId`, `UserId`, `Progress`, `LevelRecord`, `LevelDefinition`, `LeaderboardEntry`), monotonic progress merge (`BR-G3`), leaderboard rules (`BR-G4`), level validation strategies (`IGameVariantPolicy`, `ILevelValidator`) | TypeScript standard library only |
 | `src/application/` | Generic use cases (`RegisterUserUseCase`, `LoginUserUseCase`, `SyncProgressUseCase`, `GetLeaderboardUseCase`, `GetLevelsUseCase`, `UpsertLevelUseCase`), ports (`IUserRepository`, `IProgressRepository`, `ILevelRepository`, `IPasswordHasher`, `ITokenService`, `IClock`), AOP use-case decorators | `domain/` |
 | `src/adapters/` | Controllers/Presenters, HTTP DTOs, Mappers, repository adapter implementations, exception translators | `domain/`, `application/` |
-| `src/infrastructure/` | NestJS modules & DI wiring, ORM/DB drivers (SQLite locally, PostgreSQL in production per `C-002`), JWT/Passport adapters, Swagger/OpenAPI setup, validation pipes | everything |
+| src/infrastructure/ | NestJS modules & DI wiring, TypeORM/PostgreSQL (PostgreSQL 16 in Docker locally & production per C-002), JWT/Passport adapters, Swagger/OpenAPI setup, validation pipes | everything |
 
 Rules:
 - **Dependencies point inward only.** Inner layers never import outer ones.
@@ -78,7 +78,7 @@ test/
   - Leaderboard authority (`BR-G4`): leaderboard entries derive strictly from synced progress, never from standalone score submission; deterministic tie-breaking (`RF-012`, e.g. earlier `achievedAt` or fewer moves/time).
   - Account isolation (`BR-G5`): progress is isolated per `userId` and `gameId`.
   - Mandatory `gameId` dimension (`RF-011`, `RF-012`, `RF-013`): missing or unsupported `gameId` rejected with consistent HTTP 400/422 error envelope (`RF-015`).
-  - Level validation (`RF-013`, `UC-019`): generic schema with per-`gameId` section; for `hexa_fit`, sum of piece cell counts must equal target figure cell count, no duplicate coordinates, ≥15 valid levels.
+  - Level validation & query (RF-013, UC-019): generic schema with per-gameId section; for hexa_fit, sum of piece cell counts must equal target figure cell count, no duplicate coordinates, ≥15 valid levels. Query endpoint GET /levels?gameId=hexa_fit must return active levels ordered by levelNumber; reject missing/invalid gameId with HTTP 400.
   - Security (`RF-010`, `RNF-09`, `RNF-10`): password hashing verification, JWT expiration/invalid signature rejection (401), role/admin guard on level publishing (`UC-019`, 403), DTO input validation.
 - Every AI-generated code path must be covered by tests before commit.
 - CI runs all suites plus `src/domain/`, `src/application/`, and `src/adapters/` import checks (`tool/check_architecture.py`); line coverage is informational (no hard % threshold).
@@ -118,17 +118,14 @@ Rules: never edit or delete past entries; no secrets, credentials or user data i
 - **Immutability:** domain value objects and progress snapshots are immutable; merges and updates return new instances.
 - **AOP without libraries:** cross-cutting concerns (logging, metrics, auth, cache, error handling) are decorators/proxies over use cases (`IUseCase<TInput, TOutput>`). No logger calls in `src/domain/` or core use-case business logic.
 - **Backend sync & contracts:** `gameId` is a mandatory dimension for progress, leaderboard, and levels. One level schema with a per-`gameId` section.
-- **Database (`C-002`):** PostgreSQL in server/production and SQLite locally, configured in `src/infrastructure/` behind repository ports.
 - **Swagger / OpenAPI (`RF-014`):** keep all endpoints, DTOs, auth schemes, and error responses documented in OpenAPI.
-- **Definition of done:** no generic use-case edits for variant-specific rules, docs/diagrams updated when architecture changes, `AI_USAGE.md` entry added for major tasks, and all verification commands passing:
-
-  ```bash
-  npm run lint
-  npm run typecheck
-  npm test
-  npm run build
-  python3 tool/check_architecture.py
-  ```
+- **Database (PostgreSQL 16):** PostgreSQL locally via `docker-compose.yml` and in production behind repository ports (C-002). Unit and application tests use exclusively hand-written in-memory fake repositories (no SQLite file to prevent JSONB, UUID, or array type discrepancies).
+- **Definition of done:** no generic use-case edits for variant-specific rules, docs/diagrams updated when architecture changes, AI_USAGE.md entry added for major tasks, and all verification commands passing:
+```bash
+npm run lint
+npm run build
+npm test
+```
 
   (Targeted Jest suites are also available: `npm run test:domain`, `npm run test:application`, `npm run test:adapters`, `npm run test:integration`, `npm run test:contracts`, and `npm run test:cov`.)
 
@@ -155,7 +152,7 @@ Single-context layout (`GLOSSARY.md` + `docs/adr/` at the repo root). See `docs/
 
 ## 9. Specs & Single Source of Truth
 
-- Read `@docs/specs/REQUIREMENTS_CATALOG.md`, `@docs/specs/USE_CASE_SPEC_v3.md`, `@docs/specs/entity-model.md`, and `@docs/specs/api-contract.json` (or OpenAPI spec) before implementing any feature.
+- Read `docs/specs/REQUIREMENTS_CATALOG.md`, `docs/use-cases/` (specifically UC-012, UC-013, UC-014, UC-016, UC-017, UC-019), `specs/entity-model.md`, and `specs/api-contracts.md` / `specs/level-schema.json` before implementing any feature.
 - Never invent business rules, HTTP status codes, or tie-breaker formulas not defined in the specs. If something is ambiguous, stop and ask.
 
 ## 10. Security, Secrets & Dependencies

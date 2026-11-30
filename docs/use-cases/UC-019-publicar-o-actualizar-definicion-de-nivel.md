@@ -1,64 +1,87 @@
-# UC-019: Publicar o actualizar definición de nivel
+### UC-019: Publicar, actualizar y consultar definiciones de nivel
+[← Índice de casos de uso](./README.md) · [Principios y convenciones](./00-principles-and-conventions.md)
+*   **ID:** UC-019
+*   **Title:** Publicar, actualizar y consultar definiciones de nivel
+*   **Actor(s):** Administrador (publicación/edición), Jugador / Cliente móvil (consulta)
+*   **Goal:** Crear o actualizar definiciones de niveles de `hexa_fit` en el servidor y permitir a los clientes consultarlas/descargarlas para sincronizarlas en su base de datos local sin actualizar la app.
+*   **Status:** Reviewed
+*   **Linked Requirements:** RF-013, RF-014, RF-015, RF-028, RF-029, RNF-09, RNF-10.
+*   **Endpoints HTTP:**
+    - `POST /levels`: Creación de nivel (Protegido `role: ADMIN`)
+    - `PUT /levels/:id`: Actualización de nivel (Protegido `role: ADMIN`)
+    - `GET /levels?gameId=hexa_fit`: Consulta del catálogo de niveles (Público / Autenticado `role: PLAYER`)
 
-> [← Índice de casos de uso](./README.md) · [Principios y convenciones](./00-principles-and-conventions.md)
+---
 
-* **ID:** UC-019  
-* **Title:** Publicar o actualizar definición de nivel  
-* **Actor(s):** Administrador  
-* **Goal:** Crear o actualizar la definición de un nivel de `hexa_fit` en el servidor para distribuirlo a los clientes sin actualizar la app.  
-* **Status:** Reviewed  
-* **Linked Requirements:** RF-013, RF-014, RF-015, RF-028, RF-029, RNF-09, RNF-10.
+#### Preconditions:
+* Para publicar/actualizar (`POST`/`PUT`): El administrador cuenta con una sesión autenticada válida con rol `ADMIN` (UC-013).
+* Para consultar (`GET`): Conexión al backend y parámetro obligatorio `gameId=hexa_fit`.
 
-**Preconditions:**
+---
 
-* El administrador cuenta con una sesión autenticada válida con rol `ADMIN` (**UC-013**).
-
-**Trigger:** El administrador envía una solicitud de creación (o actualización) de nivel a la API.
+#### Flujo 1: Publicación o Actualización de Nivel (Admin — POST /levels / PUT /levels/:id)
+**Trigger:** El administrador envía una solicitud de creación o actualización a la API.
 
 **Main Success Scenario:**
-
-1. El administrador envía el `gameId` (`hexa_fit`) y la definición del nivel usando el esquema genérico común más la sección específica de la variante.  
-2. El sistema verifica los permisos de rol `ADMIN`.  
-3. El sistema valida el esquema de datos y las reglas estructurales de `hexa_fit`: la figura no está vacía, todas las coordenadas son válidas y la suma de celdas de las piezas coincide exactamente con el número de celdas de la figura *(nota: no se exige solver NP-completo en tiempo de petición)*.  
-4. El sistema guarda el nivel en el catálogo de `hexa_fit` y devuelve confirmación con el nivel creado/actualizado.  
-5. El nivel queda disponible de inmediato para los jugadores al consultar **UC-002**.
+1. El administrador envía el payload con cabecera genérica (`gameId: "hexa_fit"`, `levelNumber`, `difficulty`, `version`) y la sección específica (`config` con `figure` y `pieces`).
+2. El sistema verifica el token JWT y los permisos de rol `ADMIN`.
+3. El sistema valida el esquema de datos y las reglas estructurales matemáticas de `hexa_fit`:
+   - La figura objetivo no está vacía y sus coordenadas axiales `(q, r)` son válidas.
+   - La suma del área de todas las piezas coincide exactamente con el área total de la figura objetivo (`sum(piece.areas) == figure.area`).
+4. El sistema persiste el nivel en PostgreSQL y retorna HTTP 201 Created (o 200 OK en PUT) con la entidad del nivel.
+5. El nivel queda inmediatamente disponible para descarga.
 
 **Alternate Flows:**
-
 * Ninguna.
 
 **Exception Flows:**
+* **E1 (Paso 2 — Sin autenticación o rol insuficiente):** Token ausente/expirado retorna HTTP 401. Usuario con rol `PLAYER` retorna HTTP 403 Forbidden.
+* **E2 (Paso 3 — Variante no basada en niveles):** Intento de enviar `gameId` como `hexa_lines` o `hexa_merge` retorna HTTP 400 Bad Request.
+* **E3 (Paso 3 — Regla estructural matemática incumplida):** La suma de celdas de las piezas no coincide con las celdas de la figura. Retorna HTTP 400 Bad Request con mensaje descriptivo `{ "code": "INVALID_LEVEL_AREA", "message": "Sum of piece areas does not match figure area" }`.
+* **E4 (Paso 4 — Número de nivel duplicado en creación):** Si ya existe un nivel con ese `levelNumber` en `hexa_fit`, retorna HTTP 409 Conflict.
 
-* **E1 (Paso 2 — Sin autenticación o sin rol `ADMIN`):** El sistema rechaza la operación con HTTP `401` (no autenticado) o `403` (sin permisos) y no guarda cambios.  
-* **E2 (Paso 3 — Esquema inválido o variante no basada en niveles como `hexa_lines`/`hexa_merge`):** El sistema rechaza la solicitud con HTTP `400` detallando los campos inválidos.  
-* **E3 (Paso 3 — Regla estructural incumplida):** En `hexa_fit` el área de las piezas no coincide con la figura. El sistema rechaza con HTTP `400` indicando la causa.  
-* **E4 (Paso 4 — Número de nivel duplicado en creación):** El sistema rechaza con HTTP `409` y conserva el nivel existente sin cambios.
+---
 
-**Postconditions:**
+#### Flujo 2: Consulta del Catálogo de Niveles (Cliente Móvil — GET /levels)
+**Trigger:** El cliente móvil accede a la pantalla de selección de niveles (UC-002) y consulta los niveles del servidor para combinarlos con su catálogo local.
 
-* **Success:** El nivel queda persistido en el servidor y disponible para descarga en **UC-002**, sin alterar el progreso de los jugadores.  
-* **Failure:** El catálogo de niveles en el servidor permanece exactamente igual que antes de la solicitud.
+**Main Success Scenario:**
+1. El cliente móvil realiza una petición `GET /levels?gameId=hexa_fit`.
+2. El sistema valida que el parámetro `gameId` esté presente y sea `hexa_fit`.
+3. El sistema consulta en PostgreSQL todas las definiciones activas de niveles de esa variante, ordenadas ascendentemente por `levelNumber`.
+4. El sistema retorna HTTP 200 OK con el arreglo de niveles en formato JSON genérico.
+5. El cliente móvil recibe los niveles y los fusiona en su almacenamiento SQLite local.
 
-**Business Rules:**
+**Exception Flows:**
+* **E5 (Paso 2 — gameId ausente o inválido):** Si no se envía `gameId` o se envía una variante sin niveles (ej. `hexa_lines`), retorna HTTP 400 Bad Request.
 
-* **BR-019-1:** Únicamente la variante `hexa_fit` acepta definiciones de niveles.  
+---
+
+#### Business Rules:
+* **BR-019-1:** Únicamente la variante `hexa_fit` acepta y distribuye definiciones de niveles.
 * **BR-019-2:** El esquema de nivel tiene una cabecera genérica (`gameId`, `levelNumber`, `difficulty`, `version`) y un objeto específico por variante (`config`).
+* **BR-019-3 (Validación de Área):** `sum(piece.areas) == figure.area` obligatoria en toda publicación.
 
-**Acceptance Criteria:**
+---
 
-* **AC-019-1 (Publicación válida de nivel `hexa_fit` — Happy Path):**  
-  * **Given** un Administrador autenticado con rol `ADMIN`  
-  * **When** envía un nuevo nivel de `hexa_fit` cuya figura tiene 10 celdas y sus piezas suman 10 celdas  
-  * **Then** el servidor responde HTTP `201`, persiste el nivel y lo incluye en el catálogo devuelto en **UC-002**.  
-* **AC-019-2 (Acceso denegado a Jugador regular — E1):**  
-  * **Given** un usuario autenticado con rol `PLAYER`  
-  * **When** intenta publicar un nivel  
-  * **Then** el servidor responde HTTP `403` y no crea ningún nivel.  
-* **AC-019-3 (Área inconsistente en `hexa_fit` — E3):**  
-  * **Given** un Administrador autenticado  
-  * **When** envía un nivel de `hexa_fit` cuya figura tiene 10 celdas pero cuyas piezas suman 12 celdas  
-  * **Then** el servidor responde HTTP `400` indicando el desajuste de área y no guarda el nivel.  
-* **AC-019-4 (Variante sin fin rechazada — E2):**  
-  * **Given** un Administrador autenticado  
-  * **When** intenta publicar un nivel con `gameId: "hexa_lines"`  
-  * **Then** el servidor responde HTTP `400` indicando que la variante no soporta niveles.
+#### Acceptance Criteria (Given / When / Then):
+* **AC-019-1 (Publicación válida de nivel hexa_fit — Happy Path):**
+  - **Given** un Administrador autenticado con rol `ADMIN`.
+  - **When** envía un `POST /levels` para `hexa_fit` cuya figura tiene 10 celdas y sus piezas suman 10 celdas.
+  - **Then** el servidor responde HTTP 201 Created, persiste el nivel y genera su identificador único.
+* **AC-019-2 (Acceso denegado a Jugador regular — E1):**
+  - **Given** un usuario autenticado con rol `PLAYER`.
+  - **When** intenta enviar `POST /levels`.
+  - **Then** el servidor responde HTTP 403 Forbidden y no altera la base de datos.
+* **AC-019-3 (Área inconsistente en hexa_fit — E3):**
+  - **Given** un Administrador autenticado.
+  - **When** envía un nivel de `hexa_fit` donde la figura tiene 10 celdas pero las piezas suman 12 celdas.
+  - **Then** el servidor responde HTTP 400 Bad Request indicando el desajuste de área.
+* **AC-019-4 (Consulta de catálogo por el cliente móvil — GET Happy Path):**
+  - **Given** un cliente móvil solicitando niveles disponibles.
+  - **When** envía `GET /levels?gameId=hexa_fit`.
+  - **Then** el servidor responde HTTP 200 OK con la lista completa de niveles configurados en orden ascendente por `levelNumber`.
+* **AC-019-5 (Consulta sin gameId — E5):**
+  - **Given** una solicitud `GET /levels` sin parámetros.
+  - **When** el servidor procesa la petición.
+  - **Then** retorna HTTP 400 Bad Request exigiendo el parámetro `gameId`.

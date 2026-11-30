@@ -1,59 +1,57 @@
-# Casos de Uso — HexaBlock Suite
+### Use Cases — HexaBlock Suite (Backend REST API)
+**Version:** 3.1 (Scoped for Backend — Without Hexa Sort, Given/When/Then Criteria)  
+**Service:** NestJS REST API + PostgreSQL  
+**Project:** HexaBlock Suite (`hexa_lines`, `hexa_fit`, `hexa_merge`)  
+**Architecture & Governance:** [CLAUDE.md](../../CLAUDE.md) / [AGENTS.md](../../AGENTS.md)
 
-**Versión:** 3.1 (Recorte sin Hexa Sort — Trazabilidad RF corregida y Criterios Given/When/Then)  
-**Estado general:** Reviewed — Pendiente de decisiones marcadas con `[DECISIÓN DEL EQUIPO]`  
-**Proyecto:** HexaBlock Suite (`hexa_lines`, `hexa_fit`, `hexa_merge`)  
-**Fuente consolidada:** [`USE_CASE_SPEC.md`](../../USE_CASE_SPEC.md)
+This directory contains individual use case specifications scoped **strictly to the backend service**, following the progressive disclosure and context engineering principles. Each document outlines observable endpoint behavior, request/response contracts, and server-side business rules. Mobile UI interactions, gestures, and game loops reside in the client repository.
 
-Este directorio contiene la especificación dividida en un archivo por caso de uso, según la
-nota de organización de AI Unified Process (Cap. 2 y Cap. 9). Cada archivo describe únicamente
-el comportamiento observable del sistema; la arquitectura y los contratos internos viven en
-`CLAUDE.md` / `AGENTS.md` y `REQUIREMENTS_CATALOG.md`.
+* [Backend Domain Principles & Business Rules](./00-principles-and-conventions.md)
 
-- [1. Principios de Especificación y Convenciones](./00-principles-and-conventions.md)
+---
 
-## Índice de casos de uso
+#### Backend Use Cases Index
 
-| ID | Caso de uso | Actor(es) | Estado |
-| :---- | :---- | :---- | :---- |
-| [UC-001](./UC-001-seleccionar-variante-de-juego.md) | Seleccionar variante de juego | Jugador | Reviewed |
-| [UC-002](./UC-002-explorar-lista-de-niveles.md) | Explorar lista de niveles | Jugador | Reviewed |
-| [UC-003](./UC-003-iniciar-partida.md) | Iniciar partida | Jugador | Reviewed |
-| [UC-004](./UC-004-realizar-movimiento.md) | Realizar movimiento | Jugador | Reviewed |
-| [UC-005](./UC-005-deshacer-movimiento.md) | Deshacer movimiento | Jugador | Reviewed |
-| [UC-006](./UC-006-rehacer-movimiento.md) | Rehacer movimiento | Jugador | Reviewed |
-| [UC-007](./UC-007-pausar-partida.md) | Pausar partida | Jugador, Entorno del Dispositivo (secundario) | Reviewed |
-| [UC-008](./UC-008-reanudar-partida.md) | Reanudar partida | Jugador | Reviewed |
-| [UC-009](./UC-009-abandonar-partida-en-curso.md) | Abandonar partida en curso | Jugador, Entorno del Dispositivo (secundario) | Reviewed |
-| [UC-010](./UC-010-reintentar-nivel-o-iniciar-nueva-partida-tras-finalizar.md) | Reintentar nivel o iniciar nueva partida tras finalizar | Jugador | Reviewed |
-| [UC-011](./UC-011-avanzar-al-siguiente-nivel.md) | Avanzar al siguiente nivel | Jugador | Reviewed |
-| [UC-012](./UC-012-crear-cuenta-de-usuario.md) | Crear cuenta de usuario | Jugador | Reviewed |
-| [UC-013](./UC-013-iniciar-sesion.md) | Iniciar sesión | Jugador, Administrador | Reviewed |
-| [UC-014](./UC-014-cerrar-sesion.md) | Cerrar sesión | Jugador | Reviewed |
-| [UC-015](./UC-015-inicializar-estado-local-al-abrir-la-aplicacion.md) | Inicializar estado local al abrir la aplicación *(Flujo de arranque del sistema)* | Jugador (al abrir la aplicación) | Reviewed |
-| [UC-016](./UC-016-sincronizar-progreso.md) | Sincronizar progreso | Jugador | Reviewed |
-| [UC-017](./UC-017-consultar-clasificacion-global.md) | Consultar clasificación global | Jugador | Reviewed |
-| [UC-018](./UC-018-configurar-preferencias-de-la-aplicacion.md) | Configurar preferencias de la aplicación | Jugador | Reviewed |
-| [UC-019](./UC-019-publicar-o-actualizar-definicion-de-nivel.md) | Publicar o actualizar definición de nivel | Administrador | Reviewed |
+| ID | Use Case Title | Endpoint / Method | Primary Actor | Linked Requirements | Status |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| [UC-012](./UC-012-create-account.md) | Create user account | `POST /auth/register` | Player | RF-010, RNF-09 | Reviewed |
+| [UC-013](./UC-013-login.md) | Log in | `POST /auth/login` | Player, Admin | RF-010, RNF-10 | Reviewed |
+| [UC-014](./UC-014-logout.md) | Log out | `POST /auth/logout` | Player | RF-010 | Reviewed |
+| [UC-016](./UC-016-sync-progress.md) | Synchronize game progress | `POST /games/:gameId/progress` | Player | RF-011, RF-015 | Reviewed |
+| [UC-017](./UC-017-get-leaderboard.md) | Query global leaderboard | `GET /games/:gameId/leaderboard` | Player | RF-012, RF-015 | Reviewed |
+| [UC-019](./UC-019-publish-level.md) | Publish or update level definition | `POST /levels` / `PUT /levels/:id` | Admin | RF-013, RF-014, RF-015 | Reviewed |
 
-## Matriz de Trazabilidad
+---
 
-### Actores vs. Casos de Uso
+#### Backend Traceability Matrix
 
-| Actor | Casos de Uso |
-| :---- | :---- |
-| **Jugador** | UC-001 a UC-018 |
-| **Administrador** | UC-013, UC-019 |
-| **Entorno del Dispositivo** | UC-007, UC-009 |
+##### 1. Actors vs. Use Cases
+| Actor | Backend Role | Use Cases |
+| :--- | :--- | :--- |
+| **Player** | Authenticated mobile client with JWT (`role: PLAYER`). Consumes progress sync and leaderboard endpoints. | UC-012, UC-013, UC-014, UC-016, UC-017 |
+| **Admin** | Authorized administrative user with JWT (`role: ADMIN`). Publishes levels via API (no mobile UI). | UC-013, UC-019 |
 
-### Cobertura de Requisitos Funcionales (sin variante C — Hexa Sort)
+*(Note: The "Device Environment" actor is not involved in the backend; the server does not handle local OS lifecycle events).*
 
-| Área Funcional | Requisitos Vinculados | Casos de Uso |
-| :---- | :---- | :---- |
-| Acceso y cuentas | RF-001, RF-002, RF-003, RF-010 | UC-012, UC-013, UC-014 |
-| Navegación y selección | RF-004, RF-005, RF-016 | UC-001, UC-002 |
-| Ciclo de partida y jugabilidad | RF-017 a RF-019, RF-021 a RF-034, RF-045 a RF-051 | UC-003, UC-004, UC-005, UC-006 |
-| Pausa, salida y cierre de partida | RF-006, RF-020, RF-021, RF-035, RF-045 | UC-007, UC-008, UC-009, UC-010, UC-011 |
-| Progreso, sincronización y ranking | RF-007, RF-011, RF-012, RF-015 | UC-015, UC-016, UC-017 |
-| Preferencias (audio e idioma) | RF-008, RF-009 | UC-018 |
-| Gestión remota de niveles | RF-013, RF-014, RF-015, RF-028, RF-029 | UC-019, UC-002 |
+##### 2. Requirements Coverage (Backend)
+| Functional Area | Requirements | Linked Use Cases | Key Acceptance Criteria |
+| :--- | :--- | :--- | :--- |
+| **Authentication & Accounts** | **RF-010** | UC-012, UC-013, UC-014 | Registration and login using JWT. Passwords hashed with `bcrypt` (min 10 salt rounds). |
+| **Progress Synchronization** | **RF-011** | UC-016 | Mandatory `gameId` dimension. `UNIQUE(userId, gameId)` constraint. Monotonicity: highest score always wins. |
+| **Leaderboards** | **RF-012** | UC-017 | Server-calculated rankings. Tie-breaker resolved by earliest timestamp (`achievedAt` ascending). |
+| **Dynamic Level Management** | **RF-013** | UC-019 | Generic JSON schema with area validation: in `hexa_fit`, `sum(piece.areas) == figure.area`. |
+| **API Documentation** | **RF-014** | All endpoints | Complete Swagger / OpenAPI v3 documentation with error envelopes and JWT schemes. |
+| **HTTP Responses & Errors** | **RF-015** | All endpoints | Uniform error format `{ "code": string, "message": string, "details"?: any }` without internal database leaks. |
+| **Contract Interoperability** | **RNF-07** | All endpoints | Lightweight JSON/OpenAPI contract fixtures aligned with mobile client DTOs. |
+| **Security & AOP** | **RNF-08, RNF-09, RNF-10** | UC-012, UC-013, UC-019 | Audit/logging decorators without external AOP packages. OWASP Top 10 for LLMs compliance. |
+
+---
+
+#### Non-Negotiable Domain Rules
+1. **Canonical Game Identifiers (`gameId`):**
+   - `hexa_lines`
+   - `hexa_fit`
+   - `hexa_merge`
+   *(Hexa Sort is explicitly out of scope; do not generate code or endpoints for sort).*
+2. **Monotonic Progress Merge (BR-G3):** The server never degrades player records; it merges conservatively against stored records in PostgreSQL.
+3. **Leaderboard Authority (BR-G4):** Leaderboard rankings are strictly derived from synchronized progress and ordered by the server database.

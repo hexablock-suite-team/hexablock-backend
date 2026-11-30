@@ -22,6 +22,7 @@
     "test:adapters": "jest test/adapters",
     "test:integration": "jest test/integration",
     "test:contracts": "jest test/contracts",
+    "test:e2e": "jest test/integration test/contracts",
     "prepare": "husky"
   },
   "dependencies": {
@@ -32,10 +33,16 @@
     "@nestjs/passport": "^10.0.3",
     "@nestjs/platform-express": "^10.4.15",
     "@nestjs/swagger": "^7.4.2",
+    "@nestjs/throttler": "^6.8.0",
+    "@nestjs/typeorm": "^10.0.2",
+    "bcryptjs": "^2.4.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "sqlite3": "^5.1.7",
+    "typeorm": "^0.3.31"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.6.0",
@@ -43,9 +50,11 @@
     "@nestjs/cli": "^10.4.9",
     "@nestjs/schematics": "^10.2.3",
     "@nestjs/testing": "^10.4.15",
+    "@types/bcryptjs": "^2.4.6",
     "@types/express": "^5.0.0",
     "@types/jest": "^29.5.14",
     "@types/node": "^20.17.10",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^6.0.2",
     "@typescript-eslint/eslint-plugin": "^8.18.0",
     "@typescript-eslint/parser": "^8.18.0",
@@ -70,6 +79,9 @@
       "ts"
     ],
     "rootDir": ".",
+    "setupFiles": [
+      "<rootDir>/test/_support/jest.env.ts"
+    ],
     "testMatch": [
       "<rootDir>/test/**/*.spec.ts",
       "<rootDir>/src/**/*.spec.ts"

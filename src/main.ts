@@ -1,9 +1,13 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { HttpExceptionEnvelopeFilter } from './adapters';
+import { CLOCK_PORT, IClock } from './application';
 import { AppModule } from './infrastructure/app.module';
 
 export function configureApp(app: INestApplication): void {
+  const clock = app.get<IClock>(CLOCK_PORT);
+
   app.setGlobalPrefix('api');
   app.enableCors();
   app.useGlobalPipes(
@@ -13,6 +17,7 @@ export function configureApp(app: INestApplication): void {
       transform: true,
     }),
   );
+  app.useGlobalFilters(new HttpExceptionEnvelopeFilter(clock));
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('HexaBlock Suite — Backend API')

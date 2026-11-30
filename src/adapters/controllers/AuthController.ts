@@ -1,0 +1,121 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import {
+  AuthSessionResult,
+  IUseCase,
+  LOGIN_USER_USE_CASE,
+  LoginUserInput,
+  LOGOUT_USER_USE_CASE,
+  LogoutUserInput,
+  LogoutUserResult,
+  REGISTER_USER_USE_CASE,
+  RegisterUserInput,
+  TokenPayload,
+} from '../../application';
+import { InvalidOrExpiredSessionError } from '../../domain';
+import {
+  AuthenticatedUserDto,
+  AuthSessionResponseDto,
+  LogoutResponseDto,
+} from '../dtos/auth/AuthResponseDto';
+import { LoginRequestDto } from '../dtos/auth/LoginRequestDto';
+import { RegisterRequestDto } from '../dtos/auth/RegisterRequestDto';
+import { ErrorEnvelopeDto } from '../dtos/common/ErrorEnvelopeDto';
+import { CurrentUser } from '../guards/CurrentUser.decorator';
+import { JwtAuthGuard } from '../guards/JwtAuthGuard';
+
+@ApiTags('auth')
+@UseGuards(ThrottlerGuard)
+@Controller('v1/auth')
+export class AuthController {
+  constructor(
+    @Inject(REGISTER_USER_USE_CASE)
+    private readonly registerUser: IUseCase<RegisterUserInput, AuthSessionResult>,
+    @Inject(LOGIN_USER_USE_CASE)
+    private readonly loginUser: IUseCase<LoginUserInput, AuthSessionResult>,
+    @Inject(LOGOUT_USER_USE_CASE)
+    private readonly logoutUser: IUseCase<LogoutUserInput, LogoutUserResult>,
+  ) {}
+
+  @Post('register')
+  @HttpCode(HttpStatus.CREATED)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @ApiOperation({ summary: 'Register a new PLAYER account and issue a JWT (`UC-012`, `RF-010`)' })
+  @ApiCreatedResponse({ type: AuthSessionResponseDto })
+  @ApiBadRequestResponse({ type: ErrorEnvelopeDto, description: 'Invalid input payload.' })
+  @ApiConflictResponse({ type: ErrorEnvelopeDto, description: 'Email or username already exists.' })
+  @ApiTooManyRequestsResponse({ type: ErrorEnvelopeDto })
+  public async register(@Body() dto: RegisterRequestDto): Promise<AuthSessionResponseDto> {
+    return this.registerUser.execute({
+      username: dto.username,
+      email: dto.email,
+      password: dto.password,
+    });
+  }
+
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 15, ttl: 60000 } })
+  @ApiOperation({
+    summary: 'Authenticate by email or username and issue a JWT (`UC-013`, `RF-010`)',
+  })
+  @ApiOkResponse({ type: AuthSessionResponseDto })
+  @ApiBadRequestResponse({ type: ErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ErrorEnvelopeDto, description: 'Invalid credentials.' })
+  @ApiTooManyRequestsResponse({ type: ErrorEnvelopeDto })
+  public async login(@Body() dto: LoginRequestDto): Promise<AuthSessionResponseDto> {
+    return this.loginUser.execute({
+      identifier: dto.identifier,
+      password: dto.password,
+    });
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Acknowledge stateless session logout (`UC-014`)' })
+  @ApiOkResponse({ type: LogoutResponseDto })
+  public async logout(): Promise<LogoutResponseDto> {
+    return this.logoutUser.execute({});
+  }
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Return the currently authenticated user profile from verified JWT' })
+  @ApiOkResponse({ type: AuthenticatedUserDto })
+  @ApiUnauthorizedResponse({
+    type: ErrorEnvelopeDto,
+    description: 'Missing, invalid, or expired JWT (`UC-014` A2).',
+  })
+  public getMe(@CurrentUser() user?: TokenPayload): AuthenticatedUserDto {
+    if (!user) {
+      throw new InvalidOrExpiredSessionError();
+    }
+    return {
+      id: user.sub,
+      username: user.username,
+      email: user.email,
+      role: user.role,
+    };
+  }
+}

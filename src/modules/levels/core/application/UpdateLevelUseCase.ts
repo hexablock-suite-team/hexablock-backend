@@ -28,7 +28,6 @@ export class UpdateLevelUseCase implements IUpdateLevelUseCase {
     }
 
     const gameId = GameId.of(command.gameId);
-    const descriptor = this.variantRegistry.assertSupportsLevels(gameId);
 
     if (!Number.isInteger(command.levelNumber) || command.levelNumber < 1) {
       throw new InvalidLevelConfigError(
@@ -37,7 +36,6 @@ export class UpdateLevelUseCase implements IUpdateLevelUseCase {
     }
 
     const difficulty = Difficulty.of(command.difficulty);
-    descriptor.levelConfigValidator?.validate(command.config);
 
     const existing = await this.levelRepository.findByKey(gameId, command.levelNumber);
     if (!existing) {

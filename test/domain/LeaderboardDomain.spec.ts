@@ -33,26 +33,27 @@ describe('Leaderboard Domain Value Objects & Tie-Breaker Policy (UC-017)', () =>
     const userId = UserId.of('00000000-0000-4000-8000-000000000001');
     const achievedAt = new Date('2026-12-01T10:00:00.000Z');
 
-    // When / Then
-    expect(() =>
+    // When
+    const createZeroScore = () =>
       LeaderboardEntry.create({
         rank: 1,
         userId,
         username: 'ana',
         score: Score.zero(),
         achievedAt,
-      }),
-    ).toThrow(ValidationDomainError);
-
-    expect(() =>
+      });
+    const createInvalidRank = () =>
       LeaderboardEntry.create({
         rank: 0,
         userId,
         username: 'ana',
         score: Score.of(100),
         achievedAt,
-      }),
-    ).toThrow(ValidationDomainError);
+      });
+
+    // Then
+    expect(createZeroScore).toThrow(ValidationDomainError);
+    expect(createInvalidRank).toThrow(ValidationDomainError);
   });
 
   it('should_rank_by_score_desc_then_achieved_at_asc_then_user_id_asc_when_breaking_ties', () => {

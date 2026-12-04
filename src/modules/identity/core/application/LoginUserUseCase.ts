@@ -2,6 +2,7 @@ import { InvalidCredentialsError } from '../../../../shared/core/domain';
 import { ITokenService } from '../../../../shared/ports/out';
 import { AuthSessionResult, ILoginUserUseCase, LoginUserCommand } from '../../ports/in';
 import { IPasswordHasher, IUserRepository } from '../../ports/out';
+import { issueAuthSession } from './issueAuthSession';
 
 export class LoginUserUseCase implements ILoginUserUseCase {
   constructor(
@@ -26,22 +27,6 @@ export class LoginUserUseCase implements ILoginUserUseCase {
       throw new InvalidCredentialsError();
     }
 
-    const issued = await this.tokenService.issueAccessToken({
-      sub: user.id.value,
-      username: user.username.value,
-      email: user.email.value,
-      role: user.role.value,
-    });
-
-    return {
-      accessToken: issued.accessToken,
-      expiresInSeconds: issued.expiresInSeconds,
-      user: {
-        id: user.id.value,
-        username: user.username.value,
-        email: user.email.value,
-        role: user.role.value,
-      },
-    };
+    return issueAuthSession(user, this.tokenService);
   }
 }

@@ -19,6 +19,7 @@ import { ProgressMother, ProgressMotherOverrides } from '../mothers/ProgressMoth
  * `IGetPlayerProgressUseCase`) backed by `InMemoryPlayerProgressRepository` (`ADR-0007`).
  */
 export class ProgressTestingApi {
+  public static readonly DEFAULT_USER_ID = ProgressMother.DEFAULT_USER_ID;
   private readonly repository = new InMemoryPlayerProgressRepository();
   private readonly registry = GameVariantRegistry.createDefault();
   private clock: FixedClock;

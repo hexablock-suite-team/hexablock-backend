@@ -67,10 +67,13 @@ describe('Global Rate Limiting Integration (Supertest + PostgreSQL 16)', () => {
   });
 
   it('should_return_429_rate_limit_exceeded_envelope_when_global_endpoint_exceeds_configured_limit', async () => {
-    // Given / When
+    // Given
+    const server = app.getHttpServer();
+
+    // When
     const responses = [];
     for (let i = 0; i < 4; i += 1) {
-      responses.push(await request(app.getHttpServer()).get('/api/health'));
+      responses.push(await request(server).get('/api/health'));
     }
 
     // Then

@@ -24,9 +24,12 @@ describe('Progress Domain Invariants & Monotonic Merge (BR-G3, UC-016)', () => {
       // Given
       const invalidValues = [-1, 1.5, Number.NaN];
 
-      // When / Then
-      for (const value of invalidValues) {
-        expect(() => Score.of(value)).toThrow(ValidationDomainError);
+      // When
+      const attempts = invalidValues.map((value) => () => Score.of(value));
+
+      // Then
+      for (const attempt of attempts) {
+        expect(attempt).toThrow(ValidationDomainError);
       }
     });
 
@@ -34,9 +37,12 @@ describe('Progress Domain Invariants & Monotonic Merge (BR-G3, UC-016)', () => {
       // Given
       const invalidValues = [0, 4, 2.5, -1];
 
-      // When / Then
-      for (const value of invalidValues) {
-        expect(() => Stars.of(value)).toThrow(ValidationDomainError);
+      // When
+      const attempts = invalidValues.map((value) => () => Stars.of(value));
+
+      // Then
+      for (const attempt of attempts) {
+        expect(attempt).toThrow(ValidationDomainError);
       }
     });
 
@@ -44,9 +50,12 @@ describe('Progress Domain Invariants & Monotonic Merge (BR-G3, UC-016)', () => {
       // Given
       const invalidValues = [0, -3, 1.2];
 
-      // When / Then
-      for (const value of invalidValues) {
-        expect(() => LevelNumber.of(value)).toThrow(ValidationDomainError);
+      // When
+      const attempts = invalidValues.map((value) => () => LevelNumber.of(value));
+
+      // Then
+      for (const attempt of attempts) {
+        expect(attempt).toThrow(ValidationDomainError);
       }
     });
   });
@@ -139,10 +148,12 @@ describe('Progress Domain Invariants & Monotonic Merge (BR-G3, UC-016)', () => {
         shortestTimeMs: 4000,
       });
 
-      // When / Then
-      expect(() =>
-        existing.merge({ bestScore: Score.of(200), levelRecords: [record] }, descriptor, t1),
-      ).toThrow(UnsupportedVariantOperationError);
+      // When
+      const mergeWithRecords = () =>
+        existing.merge({ bestScore: Score.of(200), levelRecords: [record] }, descriptor, t1);
+
+      // Then
+      expect(mergeWithRecords).toThrow(UnsupportedVariantOperationError);
     });
 
     it('should_reject_missing_best_score_when_merging_endless_variant', () => {
@@ -150,8 +161,11 @@ describe('Progress Domain Invariants & Monotonic Merge (BR-G3, UC-016)', () => {
       const existing = ProgressMother.zero(ProgressMother.DEFAULT_USER_ID, 'hexa_merge');
       const descriptor = registry.getDescriptor(GameId.HEXA_MERGE);
 
-      // When / Then
-      expect(() => existing.merge({}, descriptor, t1)).toThrow(ValidationDomainError);
+      // When
+      const mergeWithoutScore = () => existing.merge({}, descriptor, t1);
+
+      // Then
+      expect(mergeWithoutScore).toThrow(ValidationDomainError);
     });
   });
 

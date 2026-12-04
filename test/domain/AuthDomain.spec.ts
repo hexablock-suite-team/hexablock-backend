@@ -31,18 +31,25 @@ describe('Auth Domain Entities, Value Objects, and Closed Error Catalog', () => 
     // Given
     const invalidInputs = ['', '   ', 'not-an-email', 'missing-domain@', '@missing-local.com'];
 
-    // When / Then
-    for (const candidate of invalidInputs) {
-      expect(() => Email.of(candidate)).toThrow(ValidationDomainError);
+    // When
+    const attempts = invalidInputs.map((candidate) => () => Email.of(candidate));
+
+    // Then
+    for (const attempt of attempts) {
+      expect(attempt).toThrow(ValidationDomainError);
     }
   });
 
   it('should_create_username_and_compare_case_insensitively_when_characters_are_valid', () => {
     // Given
-    const first = Username.of('Ana_Player.01');
-    const second = Username.of('ana_player.01');
+    const rawFirst = 'Ana_Player.01';
+    const rawSecond = 'ana_player.01';
 
-    // When / Then
+    // When
+    const first = Username.of(rawFirst);
+    const second = Username.of(rawSecond);
+
+    // Then
     expect(first.value).toBe('Ana_Player.01');
     expect(first.equals(second)).toBe(true);
   });
@@ -51,9 +58,12 @@ describe('Auth Domain Entities, Value Objects, and Closed Error Catalog', () => 
     // Given
     const invalidUsernames = ['ab', 'has spaces', 'bad$symbol', 'a'.repeat(33)];
 
-    // When / Then
-    for (const candidate of invalidUsernames) {
-      expect(() => Username.of(candidate)).toThrow(ValidationDomainError);
+    // When
+    const attempts = invalidUsernames.map((candidate) => () => Username.of(candidate));
+
+    // Then
+    for (const attempt of attempts) {
+      expect(attempt).toThrow(ValidationDomainError);
     }
   });
 
@@ -105,7 +115,7 @@ describe('Auth Domain Entities, Value Objects, and Closed Error Catalog', () => 
   });
 
   it('should_assign_closed_catalog_codes_when_domain_errors_are_instantiated', () => {
-    // Given / When
+    // Given
     const errors = [
       new UnsupportedVariantOperationError('levelRecords not supported on endless variant'),
       new InvalidLevelAreaError(6, 5),
@@ -116,9 +126,12 @@ describe('Auth Domain Entities, Value Objects, and Closed Error Catalog', () => 
       new DuplicateLevelNumberError('hexa_fit', 1),
     ];
 
+    // When
+    const codes = errors.map((err) => err.code);
+
     // Then
-    for (const err of errors) {
-      expect(ERROR_CODES).toContain(err.code);
+    for (const code of codes) {
+      expect(ERROR_CODES).toContain(code);
     }
   });
 });

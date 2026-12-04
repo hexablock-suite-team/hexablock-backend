@@ -20,8 +20,12 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { InvalidOrExpiredSessionError } from '../../../../shared/core/domain';
-import { CurrentUser, ErrorEnvelopeDto, JwtAuthGuard } from '../../../../shared/infrastructure/in';
+import {
+  CurrentUser,
+  ErrorEnvelopeDto,
+  JwtAuthGuard,
+  requireAuthenticatedUser,
+} from '../../../../shared/infrastructure/in';
 import { IUseCase } from '../../../../shared/ports/in';
 import { TokenPayload } from '../../../../shared/ports/out';
 import {
@@ -126,14 +130,12 @@ export class AuthController {
     description: 'Missing, invalid, or expired JWT (`UC-014` A2).',
   })
   public getMe(@CurrentUser() user?: TokenPayload): AuthenticatedUserDto {
-    if (!user) {
-      throw new InvalidOrExpiredSessionError();
-    }
+    const authenticated = requireAuthenticatedUser(user);
     return {
-      id: user.sub,
-      username: user.username,
-      email: user.email,
-      role: user.role,
+      id: authenticated.sub,
+      username: authenticated.username,
+      email: authenticated.email,
+      role: authenticated.role,
     };
   }
 }

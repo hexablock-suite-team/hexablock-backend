@@ -44,10 +44,14 @@ describe('Levels Pure Domain (UC-019)', () => {
   }
 
   it('should_create_coord_with_integer_axial_coordinates_when_valid', () => {
-    // Given / When
-    const coord = Coord.of(2, -3);
-    const same = Coord.of(2, -3);
-    const other = Coord.of(1, -3);
+    // Given
+    const q = 2;
+    const r = -3;
+
+    // When
+    const coord = Coord.of(q, r);
+    const same = Coord.of(q, r);
+    const other = Coord.of(1, r);
 
     // Then
     expect(coord.q).toBe(2);
@@ -58,23 +62,39 @@ describe('Levels Pure Domain (UC-019)', () => {
   });
 
   it('should_reject_non_integer_coord_when_q_or_r_is_float_or_nan', () => {
-    // Given / When / Then
-    expect(() => Coord.of(1.5, 0)).toThrow(InvalidLevelConfigError);
-    expect(() => Coord.of(0, Number.NaN)).toThrow(InvalidLevelConfigError);
-    expect(() => Coord.of(Number.POSITIVE_INFINITY, 0)).toThrow(InvalidLevelConfigError);
+    // Given
+    const invalidCoords: Array<[number, number]> = [
+      [1.5, 0],
+      [0, Number.NaN],
+      [Number.POSITIVE_INFINITY, 0],
+    ];
+
+    // When
+    const attempts = invalidCoords.map(
+      ([q, r]) =>
+        () =>
+          Coord.of(q, r),
+    );
+
+    // Then
+    for (const attempt of attempts) {
+      expect(attempt).toThrow(InvalidLevelConfigError);
+    }
   });
 
   it('should_parse_supported_difficulties_and_reject_unknown_values_when_creating_difficulty', () => {
-    // Given / When
-    const easy = Difficulty.of('EASY');
-    const medium = Difficulty.of('MEDIUM');
-    const hard = Difficulty.of('HARD');
+    // Given
+    const supported = ['EASY', 'MEDIUM', 'HARD'];
+
+    // When
+    const [easy, medium, hard] = supported.map((value) => Difficulty.of(value));
+    const createUnknown = () => Difficulty.of('EXTREME');
 
     // Then
     expect(easy.value).toBe('EASY');
     expect(medium.value).toBe('MEDIUM');
     expect(hard.value).toBe('HARD');
-    expect(() => Difficulty.of('EXTREME')).toThrow(InvalidLevelConfigError);
+    expect(createUnknown).toThrow(InvalidLevelConfigError);
   });
 
   it('should_increment_level_version_monotonically_and_reject_non_positive_values_when_created', () => {
@@ -112,8 +132,11 @@ describe('Levels Pure Domain (UC-019)', () => {
     const raw = validFitConfig();
     raw.pieces[1].cells.push({ q: 1, r: 1 });
 
-    // When / Then
-    expect(() => validator.validate(raw)).toThrow(InvalidLevelAreaError);
+    // When
+    const validate = () => validator.validate(raw);
+
+    // Then
+    expect(validate).toThrow(InvalidLevelAreaError);
   });
 
   it('should_throw_invalid_level_config_error_when_figure_or_piece_contains_duplicate_coords', () => {
@@ -154,32 +177,38 @@ describe('Levels Pure Domain (UC-019)', () => {
       ],
     };
 
-    // When / Then
-    expect(() => validator.validate(duplicateInFigure)).toThrow(InvalidLevelConfigError);
-    expect(() => validator.validate(duplicateInPiece)).toThrow(InvalidLevelConfigError);
+    // When
+    const validateFigureDup = () => validator.validate(duplicateInFigure);
+    const validatePieceDup = () => validator.validate(duplicateInPiece);
+
+    // Then
+    expect(validateFigureDup).toThrow(InvalidLevelConfigError);
+    expect(validatePieceDup).toThrow(InvalidLevelConfigError);
   });
 
   it('should_throw_invalid_level_config_error_when_figure_or_pieces_are_empty_or_malformed', () => {
     // Given
     const validator = new HexaFitLevelValidator();
-
-    // When / Then
-    expect(() => validator.validate(null)).toThrow(InvalidLevelConfigError);
-    expect(() => validator.validate({ figure: { cells: [] }, pieces: [] })).toThrow(
-      InvalidLevelConfigError,
-    );
-    expect(() =>
-      validator.validate({
+    const malformedConfigs: unknown[] = [
+      null,
+      { figure: { cells: [] }, pieces: [] },
+      {
         figure: { cells: [{ q: 0, r: 0 }] },
         pieces: [{ pieceId: '', cells: [{ q: 0, r: 0 }] }],
-      }),
-    ).toThrow(InvalidLevelConfigError);
-    expect(() =>
-      validator.validate({
+      },
+      {
         ...validFitConfig(),
         parMoves: 0,
-      }),
-    ).toThrow(InvalidLevelConfigError);
+      },
+    ];
+
+    // When
+    const attempts = malformedConfigs.map((cfg) => () => validator.validate(cfg));
+
+    // Then
+    for (const attempt of attempts) {
+      expect(attempt).toThrow(InvalidLevelConfigError);
+    }
   });
 
   it('should_create_level_definition_and_reject_endless_variants_when_using_variant_registry', () => {

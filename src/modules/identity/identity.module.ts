@@ -1,21 +1,20 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { decorateUseCase } from '../../shared/core/application';
 import { JwtAuthGuard, RolesGuard } from '../../shared/infrastructure/in';
 import {
   CLOCK_PORT,
   IClock,
   ID_GENERATOR_PORT,
   IIdGenerator,
-  ILoggerPort,
   ITokenService,
-  LOGGER_PORT,
   TOKEN_SERVICE_PORT,
 } from '../../shared/ports/out';
+import { provideUseCaseWithAop } from '../../shared/shared.module';
 import { LoginUserUseCase, LogoutUserUseCase, RegisterUserUseCase } from './core/application';
 import { AuthController } from './infrastructure/in';
 import {
+  AdminBootstrapSeeder,
   BcryptPasswordHasher,
   JwtTokenService,
   PostgresUserRepository,
@@ -36,15 +35,16 @@ import {
     { provide: USER_REPOSITORY_PORT, useClass: PostgresUserRepository },
     { provide: PASSWORD_HASHER_PORT, useClass: BcryptPasswordHasher },
     { provide: TOKEN_SERVICE_PORT, useClass: JwtTokenService },
-    {
+    provideUseCaseWithAop({
       provide: REGISTER_USER_USE_CASE,
+      name: 'RegisterUserUseCase',
+      audit: true,
       inject: [
         USER_REPOSITORY_PORT,
         PASSWORD_HASHER_PORT,
         TOKEN_SERVICE_PORT,
         ID_GENERATOR_PORT,
         CLOCK_PORT,
-        LOGGER_PORT,
       ],
       useFactory: (
         userRepository: IUserRepository,
@@ -52,47 +52,37 @@ import {
         tokenService: ITokenService,
         idGenerator: IIdGenerator,
         clock: IClock,
-        logger: ILoggerPort,
       ) =>
-        decorateUseCase(
-          'RegisterUserUseCase',
-          new RegisterUserUseCase(userRepository, passwordHasher, tokenService, idGenerator, clock),
-          logger,
-          clock,
-        ),
-    },
-    {
+        new RegisterUserUseCase(userRepository, passwordHasher, tokenService, idGenerator, clock),
+    }),
+    provideUseCaseWithAop({
       provide: LOGIN_USER_USE_CASE,
-      inject: [
-        USER_REPOSITORY_PORT,
-        PASSWORD_HASHER_PORT,
-        TOKEN_SERVICE_PORT,
-        CLOCK_PORT,
-        LOGGER_PORT,
-      ],
+      name: 'LoginUserUseCase',
+      audit: true,
+      inject: [USER_REPOSITORY_PORT, PASSWORD_HASHER_PORT, TOKEN_SERVICE_PORT],
       useFactory: (
         userRepository: IUserRepository,
         passwordHasher: IPasswordHasher,
         tokenService: ITokenService,
-        clock: IClock,
-        logger: ILoggerPort,
-      ) =>
-        decorateUseCase(
-          'LoginUserUseCase',
-          new LoginUserUseCase(userRepository, passwordHasher, tokenService),
-          logger,
-          clock,
-        ),
-    },
-    {
+      ) => new LoginUserUseCase(userRepository, passwordHasher, tokenService),
+    }),
+    provideUseCaseWithAop({
       provide: LOGOUT_USER_USE_CASE,
-      inject: [CLOCK_PORT, LOGGER_PORT],
-      useFactory: (clock: IClock, logger: ILoggerPort) =>
-        decorateUseCase('LogoutUserUseCase', new LogoutUserUseCase(clock), logger, clock),
-    },
+      name: 'LogoutUserUseCase',
+      audit: false,
+      inject: [CLOCK_PORT],
+      useFactory: (clock: IClock) => new LogoutUserUseCase(clock),
+    }),
+    AdminBootstrapSeeder,
     JwtAuthGuard,
     RolesGuard,
   ],
-  exports: [TOKEN_SERVICE_PORT, USER_REPOSITORY_PORT, JwtAuthGuard, RolesGuard],
+  exports: [
+    TOKEN_SERVICE_PORT,
+    USER_REPOSITORY_PORT,
+    AdminBootstrapSeeder,
+    JwtAuthGuard,
+    RolesGuard,
+  ],
 })
 export class IdentityModule {}

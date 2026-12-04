@@ -1,4 +1,4 @@
-import { GameId, UnsupportedGameIdError } from '../../src/domain';
+import { GameId, UnsupportedGameIdError } from '../../src/shared/core/domain';
 
 describe('GameId', () => {
   it('should_create_canonical_game_id_when_supported_variant_is_provided', () => {

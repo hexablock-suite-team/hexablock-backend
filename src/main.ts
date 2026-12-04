@@ -1,9 +1,9 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { HttpExceptionEnvelopeFilter } from './adapters';
-import { CLOCK_PORT, IClock } from './application';
-import { AppModule } from './infrastructure/app.module';
+import { AppModule } from './app.module';
+import { DomainExceptionFilter } from './shared/infrastructure/in';
+import { CLOCK_PORT, IClock } from './shared/ports/out';
 
 export function configureApp(app: INestApplication): void {
   const clock = app.get<IClock>(CLOCK_PORT);
@@ -17,10 +17,10 @@ export function configureApp(app: INestApplication): void {
       transform: true,
     }),
   );
-  app.useGlobalFilters(new HttpExceptionEnvelopeFilter(clock));
+  app.useGlobalFilters(new DomainExceptionFilter(clock));
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('HexaBlock Suite — Backend API')
+    .setTitle('HexaBlock Suite - Backend API')
     .setDescription(
       'Variant-agnostic REST API for HexaBlock Suite (hexa_lines, hexa_fit, hexa_merge).',
     )

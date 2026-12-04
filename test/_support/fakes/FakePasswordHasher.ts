@@ -1,4 +1,4 @@
-import { IPasswordHasher } from '../../../src/application';
+import { IPasswordHasher } from '../../../src/modules/identity/ports/out';
 
 export class FakePasswordHasher implements IPasswordHasher {
   public async hash(plainPassword: string): Promise<string> {

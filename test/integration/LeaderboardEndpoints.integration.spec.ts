@@ -9,15 +9,14 @@ import { truncatePublicTables } from '../_support/truncate-tables';
 
 describe('Leaderboard HTTP Endpoints & PostgreSQL 16 Queries (Seam 2 — UC-017)', () => {
   let app: INestApplication;
+  const clock = new FixedClock(['2026-12-01T09:00:00.000Z']);
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     })
       .overrideProvider(CLOCK_PORT)
-      .useValue(
-        new FixedClock(Array.from({ length: 30 }, (_, i) => Date.UTC(2026, 11, 1, 10, i, 0))),
-      )
+      .useValue(clock)
       .compile();
 
     app = moduleRef.createNestApplication();
@@ -95,21 +94,25 @@ describe('Leaderboard HTTP Endpoints & PostgreSQL 16 Queries (Seam 2 — UC-017)
     const carlos = await registerAndGetToken('carlos_lb', 'carlos_lb@example.com');
     const zeroPlayer = await registerAndGetToken('zero_lb', 'zero_lb@example.com');
 
+    clock.setNow('2026-12-01T10:00:00.000Z');
     await request(app.getHttpServer())
       .put('/api/v1/progress/hexa_lines')
       .set('Authorization', `Bearer ${ana.token}`)
       .send({ bestScore: 1000 });
 
+    clock.setNow('2026-12-01T12:00:00.000Z');
     await request(app.getHttpServer())
       .put('/api/v1/progress/hexa_lines')
       .set('Authorization', `Bearer ${luis.token}`)
       .send({ bestScore: 1000 });
 
+    clock.setNow('2026-12-01T14:00:00.000Z');
     await request(app.getHttpServer())
       .put('/api/v1/progress/hexa_lines')
       .set('Authorization', `Bearer ${carlos.token}`)
       .send({ bestScore: 1500 });
 
+    clock.setNow('2026-12-01T15:00:00.000Z');
     await request(app.getHttpServer())
       .put('/api/v1/progress/hexa_lines')
       .set('Authorization', `Bearer ${zeroPlayer.token}`)

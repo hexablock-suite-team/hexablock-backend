@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { IdentityModule } from './modules/identity/identity.module';
+import { LevelsModule } from './modules/levels/levels.module';
 import { HealthController } from './shared/infrastructure/in';
 import { DatabaseModule } from './shared/infrastructure/out/persistence/database.module';
 import { SharedModule } from './shared/shared.module';
@@ -27,6 +28,7 @@ function parsePositiveInt(raw: string | undefined, fallback: number): number {
     SharedModule,
     DatabaseModule,
     IdentityModule,
+    LevelsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

@@ -1,6 +1,6 @@
 # ADR-0002: Domain layer is pure TypeScript with zero framework or ORM imports
 
-- Status: accepted
+- Status: accepted (directory paths superseded by [ADR-0005](0005-5-zone-modular-hexagonal-architecture.md): `core/domain/` and `core/application/` across bounded contexts)
 - Date: 2026-11-29
 - Requirements: RNF-01, RNF-02, RNF-03, C-003
 

@@ -1,6 +1,6 @@
 # ADR-0001: NestJS with PostgreSQL in production and SQLite for local development
 
-- Status: accepted
+- Status: partially superseded by [ADR-0005](0005-5-zone-modular-hexagonal-architecture.md) and [ADR-0006](0006-postgresql-16-only-and-typeorm-migrations.md) (4-layer layout replaced by 5-zone Modular Hexagonal Architecture; SQLite removed in favor of PostgreSQL 16 everywhere)
 - Date: 2026-11-29
 - Requirements: C-002, RF-010, RF-011, RF-012, RF-013, RF-014, RNF-02
 

@@ -31,13 +31,18 @@ The codebase enforces a **5-Zone Modular Hexagonal Architecture** partitioned in
 | **Primary Adapters (In)** | `**/infrastructure/in/` | REST Controllers, request/response DTOs, `JwtAuthGuard`, `RolesGuard`, and `DomainExceptionFilter`. |
 | **Secondary Adapters (Out)** | `**/infrastructure/out/` | TypeORM PostgreSQL 16 `*OrmEntity` + `*Mapper` + `Postgres*Repository` adapters, `BcryptPasswordHasher`, `JwtTokenAdapter`, migrations, and seeders ([ADR-0006](docs/adr/0006-postgresql-16-only-and-typeorm-migrations.md)). |
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete import matrix and diagrams.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete import matrix and diagrams:
+
+- **5-Zone Modular Hexagonal Architecture:** [SVG](docs/diagrams/5-zone-hexagonal-architecture.svg) · [PlantUML Source](docs/diagrams/5-zone-hexagonal-architecture.puml)
+- **Domain Model & Variant Registry:** [SVG](docs/diagrams/domain-model-and-use-cases.svg) · [PlantUML Source](docs/diagrams/domain-model-and-use-cases.puml)
 
 ---
 
-## Generic Engine & Variant Extensibility
+## Domain-Driven Design & Generic Engine / Variant Extensibility
 
-All backend flows are parameterized by the canonical `GameId` dimension (`hexa_lines`, `hexa_fit`, `hexa_merge`) and `GameVariantRegistry`. Adding a fourth variant requires **only** registering a new variant descriptor/validator and optional seed fixtures, with **zero modifications** to generic use cases, controllers, or PostgreSQL tables.
+The backend is organized into three bounded contexts (`identity`, `progress`, `levels`) plus a shared kernel (`src/shared/`). Every aggregate (`User`, `PlayerProgress`, `LevelDefinition`) and value object (`GameId`, `UserId`, `UserRole`, `LevelRecord`, `LeaderboardEntry`, `Coord`) is modeled in pure TypeScript (`core/domain/`).
+
+All backend flows are parameterized by the canonical `GameId` dimension (`hexa_lines`, `hexa_fit`, `hexa_merge`) and `GameVariantRegistry`. Adding a fourth variant requires **only** registering a new variant descriptor/validator and optional seed fixtures, with **zero modifications** to generic use cases, controllers, or PostgreSQL tables (verified by [test/application/VariantExtensibility.spec.ts](test/application/VariantExtensibility.spec.ts)).
 
 See [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md), [ADR-0003](docs/adr/0003-generic-gameid-and-level-schema.md), and [ADR-0007](docs/adr/0007-progress-leaderboard-levels-contracts-and-concurrency.md).
 
@@ -56,11 +61,11 @@ See [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md), [ADR-0003](docs/adr/0003-gen
 
 ## SOLID Principles
 
-- **Single Responsibility Principle (SRP):** Domain aggregates enforce invariants, `*Mapper` classes translate between domain objects and `*OrmEntity` rows, and `LoggingUseCaseDecorator` handles structured redacted tracing.
-- **Open/Closed Principle (OCP):** New game variants register in `GameVariantRegistry` without editing generic use cases or controllers.
-- **Liskov Substitution Principle (LSP):** Every variant validator and Driven Port implementation honors its port contract interchangeably; no `if (gameId === 'hexa_fit')` branches exist in generic use cases.
-- **Interface Segregation Principle (ISP):** Driving Ports (`IRegisterUserUseCase`, `ILoginUserUseCase`, `ILogoutUserUseCase`) and Driven Ports (`IUserRepository`, `IPasswordHasher`, `ITokenService`, `IClock`) are narrowly focused.
-- **Dependency Inversion Principle (DIP):** Core application logic depends exclusively on pure TypeScript port interfaces; NestJS and PostgreSQL 16 adapters depend inward on those ports.
+- **Single Responsibility Principle (SRP):** `PlayerProgress.merge` (`src/modules/progress/core/domain/entities/PlayerProgress.ts`) enforces monotonic score/star merging, `ProgressMapper` (`src/modules/progress/infrastructure/out/ProgressMapper.ts`) translates between domain aggregates and TypeORM rows, and `LoggingUseCaseDecorator` (`src/shared/core/application/aop/LoggingUseCaseDecorator.ts`) handles structured redacted tracing.
+- **Open/Closed Principle (OCP):** New game variants register a `GameVariantDescriptor` and `ILevelConfigValidator` in `GameVariantRegistry` (`src/shared/core/domain/registry/GameVariantRegistry.ts`) without editing `SyncProgressUseCase`, `GetLeaderboardUseCase`, `ListLevelsUseCase`, or `PublishLevelUseCase` (proven in `test/application/VariantExtensibility.spec.ts`).
+- **Liskov Substitution Principle (LSP):** `HexaFitLevelValidator` (`src/modules/levels/core/domain/validators/HexaFitLevelValidator.ts`) and any custom `ILevelConfigValidator` are interchangeable behind `GameVariantDescriptor.levelConfigValidator`; `InMemoryPlayerProgressRepository` and `PostgresPlayerProgressRepository` honor `IPlayerProgressRepository` identically.
+- **Interface Segregation Principle (ISP):** Driving Ports (`IRegisterUserUseCase`, `ISyncProgressUseCase`, `IGetLeaderboardUseCase`, `IPublishLevelUseCase`) and Driven Ports (`IUserRepository`, `IPasswordHasher`, `ITokenService`, `IClock`, `ILeaderboardQueryPort`) are narrowly scoped to each caller's exact contract.
+- **Dependency Inversion Principle (DIP):** Core application use cases (`src/modules/*/core/application/`) depend exclusively on pure TypeScript port interfaces (`ports/out/`); NestJS controllers and PostgreSQL 16 TypeORM repositories (`infrastructure/out/`) depend inward on those ports.
 
 ---
 

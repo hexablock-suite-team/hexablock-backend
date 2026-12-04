@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-backend — HexaBlock Suite Backend (NestJS REST API)
 **Course:** Desarrollo de Software NRC 15671
-**Last updated:** 2026-11-29
+**Last updated:** 2026-12-04
 
 ---
 
@@ -64,3 +64,20 @@
 **Team modifications:** Requested fixing Markdown lint warnings (`MD060`, `MD031`, `MD032`, `MD036`, `MD040`) and committing all repository assets in granular English Conventional Commits.
 
 **Lessons learned:** Exporting `configureApp(app)` from `src/main.ts` allows Supertest integration tests to apply the exact same global prefix (`/api`), `ValidationPipe`, and OpenAPI setup as production without duplicating bootstrap logic.
+
+### Entry 003 — OCP 4th-variant extensibility proof, OpenAPI verification, architecture diagrams, and README completion
+
+**Task:** Implement Ticket 07 (`RNF-01`, `RF-014`, `RNF-17`): prove Open/Closed variant extensibility with a synthetic 4th variant (`hexa_custom_test`) without editing core use cases, controllers, or DB tables; verify cross-context level version-bump preservation of `LevelRecord`s and per-level leaderboard rankings; verify complete OpenAPI `/api/docs-json` schema coverage; and finalize `README.md`, editable `.puml` + `.svg` diagrams in `docs/diagrams/`, and `AI_USAGE.md`.
+
+**Session Prompts (paraphrase):** "Implement Ticket 07 on branch `feature/ticket-07-ocp-openapi-diagrams`: add an automated 4th-variant OCP extensibility test, verify `PUT /api/v1/levels/hexa_fit/:levelNumber` preserves player `LevelRecord`s and per-level leaderboard rankings, verify `/api/docs-json` OpenAPI schemas and endpoints, update `README.md` and `docs/diagrams/*.{puml,svg}`, append to `AI_USAGE.md`, and pass all checks."
+
+**Result obtained:**
+
+- Added `GameId.registerSyntheticForTest` / `unregisterSyntheticForTest` in `src/shared/core/domain/value-objects/GameId.ts` (explicitly rejecting `hexa_sort` and leaving `ACTIVE_GAME_IDS` untouched) along with `test/_support/api/VariantExtensibilityTestingApi.ts` and `test/application/VariantExtensibility.spec.ts` exercising `SyncProgressUseCase`, `GetLeaderboardUseCase`, `PublishLevelUseCase`, and `ListLevelsUseCase` for synthetic `LEVEL_BASED` and `ENDLESS` variants.
+- Extended `test/integration/LevelsCatalog.integration.spec.ts` to assert that `PUT /api/v1/levels/hexa_fit/1` increments `version` to `2` while preserving both synced `LevelRecord`s and per-level leaderboard rankings (`GET /api/v1/leaderboard?gameId=hexa_fit&levelNumber=1`).
+- Added `test/contracts/OpenApiDocs.spec.ts` verifying `/api/docs-json` exposes `/api/health`, `/api/v1/{auth,progress,leaderboard,levels}`, Bearer JWT security scheme, all DTO schemas, and error responses.
+- Created `docs/diagrams/5-zone-hexagonal-architecture.{puml,svg}` and `docs/diagrams/domain-model-and-use-cases.{puml,svg}`, and updated `README.md` with DDD/extensibility links and concrete per-principle SOLID examples.
+
+**Team modifications:** None.
+
+**Lessons learned:** Parameterizing every use case and repository by `GameId` and `GameVariantRegistry` lets a synthetic 4th variant flow through progress sync, leaderboards, and level validation without touching any use case, controller, or PostgreSQL table.

@@ -312,6 +312,9 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
     const progressRes = await request(app.getHttpServer())
       .get('/api/v1/progress?gameId=hexa_fit')
       .set('Authorization', `Bearer ${playerToken}`);
+    const leaderboardRes = await request(app.getHttpServer())
+      .get('/api/v1/leaderboard?gameId=hexa_fit&levelNumber=1')
+      .set('Authorization', `Bearer ${playerToken}`);
 
     // Then
     expect(updateRes.status).toBe(200);
@@ -330,6 +333,18 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
       levelNumber: 1,
       stars: 3,
       bestScore: 500,
+    });
+    expect(leaderboardRes.status).toBe(200);
+    expect(leaderboardRes.body.entries).toHaveLength(1);
+    expect(leaderboardRes.body.entries[0]).toMatchObject({
+      rank: 1,
+      username: 'levels_player',
+      score: 500,
+    });
+    expect(leaderboardRes.body.currentPlayer).toMatchObject({
+      rank: 1,
+      username: 'levels_player',
+      score: 500,
     });
   });
 

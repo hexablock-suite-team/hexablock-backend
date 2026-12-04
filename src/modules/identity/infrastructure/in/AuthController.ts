@@ -19,7 +19,7 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { InvalidOrExpiredSessionError } from '../../../../shared/core/domain';
 import { CurrentUser, ErrorEnvelopeDto, JwtAuthGuard } from '../../../../shared/infrastructure/in';
 import { IUseCase } from '../../../../shared/ports/in';
@@ -42,8 +42,12 @@ import {
 import { LoginRequestDto } from './dtos/LoginRequestDto';
 import { RegisterRequestDto } from './dtos/RegisterRequestDto';
 
+function envPositiveInt(key: string, fallback: number): number {
+  const parsed = Number(process.env[key]);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
+}
+
 @ApiTags('auth')
-@UseGuards(ThrottlerGuard)
 @Controller('v1/auth')
 export class AuthController {
   constructor(
@@ -57,7 +61,12 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Throttle({
+    default: {
+      limit: () => envPositiveInt('THROTTLE_AUTH_LIMIT', 10),
+      ttl: () => envPositiveInt('THROTTLE_TTL_MS', 60000),
+    },
+  })
   @ApiOperation({ summary: 'Register a new PLAYER account and issue a JWT (`UC-012`, `RF-010`)' })
   @ApiCreatedResponse({ type: AuthSessionResponseDto })
   @ApiBadRequestResponse({ type: ErrorEnvelopeDto, description: 'Invalid input payload.' })
@@ -73,7 +82,12 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 15, ttl: 60000 } })
+  @Throttle({
+    default: {
+      limit: () => envPositiveInt('THROTTLE_AUTH_LIMIT', 15),
+      ttl: () => envPositiveInt('THROTTLE_TTL_MS', 60000),
+    },
+  })
   @ApiOperation({
     summary: 'Authenticate by email or username and issue a JWT (`UC-013`, `RF-010`)',
   })

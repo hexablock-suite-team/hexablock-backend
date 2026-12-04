@@ -20,8 +20,13 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { ACTIVE_GAME_IDS, InvalidOrExpiredSessionError } from '../../../../shared/core/domain';
-import { CurrentUser, ErrorEnvelopeDto, JwtAuthGuard } from '../../../../shared/infrastructure/in';
+import { ACTIVE_GAME_IDS } from '../../../../shared/core/domain';
+import {
+  CurrentUser,
+  ErrorEnvelopeDto,
+  JwtAuthGuard,
+  requireAuthenticatedUser,
+} from '../../../../shared/infrastructure/in';
 import { IUseCase } from '../../../../shared/ports/in';
 import { TokenPayload } from '../../../../shared/ports/out';
 import {
@@ -67,11 +72,9 @@ export class ProgressController {
     @Body() dto: SyncProgressRequestDto,
     @CurrentUser() user?: TokenPayload,
   ): Promise<PlayerProgressResponseDto> {
-    if (!user) {
-      throw new InvalidOrExpiredSessionError();
-    }
+    const authenticated = requireAuthenticatedUser(user);
     return this.syncProgress.execute({
-      userId: user.sub,
+      userId: authenticated.sub,
       gameId,
       bestScore: dto.bestScore,
       levelRecords: dto.levelRecords,
@@ -91,11 +94,9 @@ export class ProgressController {
     @Query('gameId') gameId?: string,
     @CurrentUser() user?: TokenPayload,
   ): Promise<GetPlayerProgressResponseDto> {
-    if (!user) {
-      throw new InvalidOrExpiredSessionError();
-    }
+    const authenticated = requireAuthenticatedUser(user);
     return this.getPlayerProgress.execute({
-      userId: user.sub,
+      userId: authenticated.sub,
       gameId,
     });
   }

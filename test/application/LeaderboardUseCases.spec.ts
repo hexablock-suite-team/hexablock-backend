@@ -190,27 +190,33 @@ describe('Leaderboard Query Use Case (Seam 1 — UC-017)', () => {
     // Given
     const api = new LeaderboardTestingApi();
 
-    // When / Then: unknown gameId
+    // When: unknown gameId
     await api.whenQueryingLeaderboard({
       callerUserId: GUEST_ID,
       gameId: 'hexa_sort',
     });
+
+    // Then
     api.thenShouldFailWith(UnsupportedGameIdError, 'UNSUPPORTED_GAME_ID');
 
-    // When / Then: limit > 100
+    // When: limit > 100
     await api.whenQueryingLeaderboard({
       callerUserId: GUEST_ID,
       gameId: 'hexa_lines',
       limit: 101,
     });
+
+    // Then
     api.thenShouldFailWith(ValidationDomainError, 'VALIDATION_ERROR');
 
-    // When / Then: offset < 0
+    // When: offset < 0
     await api.whenQueryingLeaderboard({
       callerUserId: GUEST_ID,
       gameId: 'hexa_lines',
       offset: -1,
     });
+
+    // Then
     api.thenShouldFailWith(ValidationDomainError, 'VALIDATION_ERROR');
   });
 });

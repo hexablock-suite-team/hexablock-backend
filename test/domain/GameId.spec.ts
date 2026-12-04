@@ -17,10 +17,15 @@ describe('GameId', () => {
     // Given
     const unsupportedVariant = 'hexa_sort';
 
-    // When / Then
-    expect(() => GameId.of(unsupportedVariant)).toThrow(UnsupportedGameIdError);
-    expect(() => GameId.of('')).toThrow(UnsupportedGameIdError);
-    expect(GameId.isSupported(unsupportedVariant)).toBe(false);
+    // When
+    const createUnsupported = () => GameId.of(unsupportedVariant);
+    const createEmpty = () => GameId.of('');
+    const supported = GameId.isSupported(unsupportedVariant);
+
+    // Then
+    expect(createUnsupported).toThrow(UnsupportedGameIdError);
+    expect(createEmpty).toThrow(UnsupportedGameIdError);
+    expect(supported).toBe(false);
   });
 
   it('should_consider_game_ids_equal_when_values_match', () => {
@@ -29,9 +34,14 @@ describe('GameId', () => {
     const second = GameId.HEXA_LINES;
     const different = GameId.HEXA_MERGE;
 
-    // When / Then
-    expect(first.equals(second)).toBe(true);
-    expect(first.equals(different)).toBe(false);
-    expect(first.toString()).toBe('hexa_lines');
+    // When
+    const matchesSame = first.equals(second);
+    const matchesDifferent = first.equals(different);
+    const stringValue = first.toString();
+
+    // Then
+    expect(matchesSame).toBe(true);
+    expect(matchesDifferent).toBe(false);
+    expect(stringValue).toBe('hexa_lines');
   });
 });

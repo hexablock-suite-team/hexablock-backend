@@ -145,15 +145,14 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
   });
 
   it('should_return_400_error_envelope_when_game_id_is_missing_unknown_or_endless', async () => {
-    // Given / When
-    const missingRes = await request(app.getHttpServer()).get('/api/v1/levels');
-    const unknownRes = await request(app.getHttpServer()).get('/api/v1/levels?gameId=hexa_sort');
-    const endlessLinesRes = await request(app.getHttpServer()).get(
-      '/api/v1/levels?gameId=hexa_lines',
-    );
-    const endlessMergeRes = await request(app.getHttpServer()).get(
-      '/api/v1/levels?gameId=hexa_merge',
-    );
+    // Given
+    const server = app.getHttpServer();
+
+    // When
+    const missingRes = await request(server).get('/api/v1/levels');
+    const unknownRes = await request(server).get('/api/v1/levels?gameId=hexa_sort');
+    const endlessLinesRes = await request(server).get('/api/v1/levels?gameId=hexa_lines');
+    const endlessMergeRes = await request(server).get('/api/v1/levels?gameId=hexa_merge');
 
     // Then
     expect(missingRes.status).toBe(400);

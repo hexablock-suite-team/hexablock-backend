@@ -7,8 +7,12 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { InvalidOrExpiredSessionError } from '../../../../shared/core/domain';
-import { CurrentUser, ErrorEnvelopeDto, JwtAuthGuard } from '../../../../shared/infrastructure/in';
+import {
+  CurrentUser,
+  ErrorEnvelopeDto,
+  JwtAuthGuard,
+  requireAuthenticatedUser,
+} from '../../../../shared/infrastructure/in';
 import { IUseCase } from '../../../../shared/ports/in';
 import { TokenPayload } from '../../../../shared/ports/out';
 import {
@@ -46,11 +50,9 @@ export class LeaderboardController {
     @Query() query: GetLeaderboardQueryDto,
     @CurrentUser() user?: TokenPayload,
   ): Promise<GetLeaderboardResponseDto> {
-    if (!user) {
-      throw new InvalidOrExpiredSessionError();
-    }
+    const authenticated = requireAuthenticatedUser(user);
     return this.getLeaderboard.execute({
-      callerUserId: user.sub,
+      callerUserId: authenticated.sub,
       gameId: query.gameId,
       levelNumber: query.levelNumber,
       limit: query.limit,

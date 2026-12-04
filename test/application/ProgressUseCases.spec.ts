@@ -4,10 +4,9 @@ import {
   ValidationDomainError,
 } from '../../src/shared/core/domain';
 import { ProgressTestingApi } from '../_support/api/ProgressTestingApi';
-import { ProgressMother } from '../_support/mothers/ProgressMother';
 
 describe('Progress Driving Ports (ISyncProgressUseCase, IGetPlayerProgressUseCase)', () => {
-  const userId = ProgressMother.DEFAULT_USER_ID;
+  const userId = ProgressTestingApi.DEFAULT_USER_ID;
 
   it('should_sync_endless_progress_monotonically_and_stamp_achieved_at_only_on_increase_when_valid', async () => {
     // Given

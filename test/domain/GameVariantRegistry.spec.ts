@@ -51,16 +51,15 @@ describe('GameVariantRegistry', () => {
     // Given
     const registry = GameVariantRegistry.createDefault();
 
-    // When / Then
-    expect(() => registry.assertSupportsLevels(GameId.HEXA_LINES)).toThrow(
-      UnsupportedVariantOperationError,
-    );
-    expect(() => registry.assertSupportsLevels(GameId.HEXA_MERGE)).toThrow(
-      UnsupportedVariantOperationError,
-    );
-    expect(registry.assertSupportsLevels(GameId.HEXA_FIT).gameId.equals(GameId.HEXA_FIT)).toBe(
-      true,
-    );
+    // When
+    const assertLines = () => registry.assertSupportsLevels(GameId.HEXA_LINES);
+    const assertMerge = () => registry.assertSupportsLevels(GameId.HEXA_MERGE);
+    const fitDescriptor = registry.assertSupportsLevels(GameId.HEXA_FIT);
+
+    // Then
+    expect(assertLines).toThrow(UnsupportedVariantOperationError);
+    expect(assertMerge).toThrow(UnsupportedVariantOperationError);
+    expect(fitDescriptor.gameId.equals(GameId.HEXA_FIT)).toBe(true);
   });
 
   it('should_allow_extending_registry_with_new_variant_when_descriptor_is_registered', () => {

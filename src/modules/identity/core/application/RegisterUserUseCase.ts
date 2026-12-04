@@ -8,6 +8,7 @@ import { IClock, IIdGenerator, ITokenService } from '../../../../shared/ports/ou
 import { AuthSessionResult, IRegisterUserUseCase, RegisterUserCommand } from '../../ports/in';
 import { IPasswordHasher, IUserRepository } from '../../ports/out';
 import { Email, User, Username } from '../domain';
+import { issueAuthSession } from './issueAuthSession';
 
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
@@ -57,22 +58,6 @@ export class RegisterUserUseCase implements IRegisterUserUseCase {
 
     await this.userRepository.save(user);
 
-    const issued = await this.tokenService.issueAccessToken({
-      sub: user.id.value,
-      username: user.username.value,
-      email: user.email.value,
-      role: user.role.value,
-    });
-
-    return {
-      accessToken: issued.accessToken,
-      expiresInSeconds: issued.expiresInSeconds,
-      user: {
-        id: user.id.value,
-        username: user.username.value,
-        email: user.email.value,
-        role: user.role.value,
-      },
-    };
+    return issueAuthSession(user, this.tokenService);
   }
 }

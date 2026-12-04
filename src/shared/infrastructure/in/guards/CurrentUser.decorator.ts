@@ -1,4 +1,5 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
+import { InvalidOrExpiredSessionError } from '../../../core/domain';
 import { TokenPayload } from '../../../ports/out';
 
 export interface AuthenticatedHttpRequest {
@@ -13,3 +14,10 @@ export const CurrentUser = createParamDecorator(
     return request.user;
   },
 );
+
+export function requireAuthenticatedUser(user?: TokenPayload): TokenPayload {
+  if (!user) {
+    throw new InvalidOrExpiredSessionError();
+  }
+  return user;
+}

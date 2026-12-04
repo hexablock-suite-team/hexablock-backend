@@ -179,8 +179,11 @@ describe('Identity Persistence, Mappers, Guards & DomainExceptionFilter (Postgre
       role: 'PLAYER',
     });
 
-    // When / Then
-    expect(() => guard.canActivate(context)).toThrow(ForbiddenRoleError);
+    // When
+    const attemptActivate = () => guard.canActivate(context);
+
+    // Then
+    expect(attemptActivate).toThrow(ForbiddenRoleError);
   });
 
   it('should_translate_every_domain_and_http_exception_into_closed_error_catalog_when_filtered', () => {
@@ -248,9 +251,14 @@ describe('Identity Persistence, Mappers, Guards & DomainExceptionFilter (Postgre
       },
     ];
 
-    // When / Then
-    for (const testCase of cases) {
-      const { status, body } = captureExceptionEnvelope(filter, testCase.err);
+    // When
+    const results = cases.map((testCase) => ({
+      testCase,
+      ...captureExceptionEnvelope(filter, testCase.err),
+    }));
+
+    // Then
+    for (const { testCase, status, body } of results) {
       expect(status).toBe(testCase.expectedStatus);
       expect(body.code).toBe(testCase.expectedCode);
       expect(ERROR_CODES).toContain(body.code);

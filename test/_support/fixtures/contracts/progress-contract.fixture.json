@@ -1,0 +1,50 @@
+{
+  "contractVersion": "1.0.0",
+  "basePath": "/api/v1/progress",
+  "endpoints": {
+    "syncEndless": {
+      "method": "PUT",
+      "path": "/api/v1/progress/hexa_lines",
+      "successStatus": 200,
+      "sampleRequest": {
+        "bestScore": 1250
+      },
+      "expectedResponseShape": {
+        "requiredKeys": ["userId", "gameId", "bestScore", "achievedAt", "updatedAt", "levelRecords"]
+      }
+    },
+    "syncLevelBased": {
+      "method": "PUT",
+      "path": "/api/v1/progress/hexa_fit",
+      "successStatus": 200,
+      "sampleRequest": {
+        "levelRecords": [
+          {
+            "levelNumber": 1,
+            "stars": 3,
+            "bestScore": 420,
+            "fewestMoves": 7,
+            "shortestTimeMs": 10500
+          }
+        ]
+      },
+      "expectedResponseShape": {
+        "requiredKeys": ["userId", "gameId", "bestScore", "achievedAt", "updatedAt", "levelRecords"],
+        "requiredLevelRecordKeys": [
+          "levelNumber",
+          "stars",
+          "bestScore",
+          "fewestMoves",
+          "shortestTimeMs",
+          "achievedAt"
+        ]
+      }
+    },
+    "getAllProgress": {
+      "method": "GET",
+      "path": "/api/v1/progress",
+      "successStatus": 200,
+      "expectedVariants": ["hexa_lines", "hexa_fit", "hexa_merge"]
+    }
+  }
+}

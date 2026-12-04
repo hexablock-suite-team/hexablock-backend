@@ -1,0 +1,92 @@
+@startuml domain-model-and-use-cases
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+
+title HexaBlock Suite Backend - Domain Aggregates & Variant Registry (ADR-0003, ADR-0007)
+
+package "Shared Kernel (src/shared/core/domain)" {
+  class GameId {
+    +value: ActiveGameIdLiteral
+    +HEXA_LINES
+    +HEXA_FIT
+    +HEXA_MERGE
+    +of(raw: string): GameId
+  }
+
+  class GameVariantRegistry {
+    +createDefault(): GameVariantRegistry
+    +withVariant(descriptor): GameVariantRegistry
+    +getDescriptor(gameId): GameVariantDescriptor
+    +assertSupportsLevels(gameId): GameVariantDescriptor
+  }
+
+  interface ILevelConfigValidator {
+    +validate(config: unknown): void
+  }
+
+  GameVariantRegistry --> GameId
+  GameVariantRegistry --> ILevelConfigValidator
+}
+
+package "Identity Context (src/modules/identity/core/domain)" {
+  class User {
+    +id: UserId
+    +username: Username
+    +email: Email
+    +passwordHash: string
+    +role: UserRole
+  }
+}
+
+package "Progress Context (src/modules/progress/core/domain)" {
+  class PlayerProgress {
+    +userId: UserId
+    +gameId: GameId
+    +bestScore: Score
+    +achievedAt: Date | null
+    +levelRecords: LevelRecord[]
+    +merge(incoming, descriptor, now): PlayerProgress
+  }
+
+  class LevelRecord {
+    +levelNumber: LevelNumber
+    +stars: Stars
+    +bestScore: Score
+    +fewestMoves: number | null
+    +shortestTimeMs: number | null
+    +achievedAt: Date | null
+  }
+
+  class LeaderboardEntry {
+    +rank: number
+    +userId: UserId
+    +username: string
+    +score: Score
+    +achievedAt: Date
+  }
+
+  PlayerProgress *-- LevelRecord
+  PlayerProgress --> GameId
+  PlayerProgress ..> GameVariantRegistry : monotonic merge rules
+}
+
+package "Levels Context (src/modules/levels/core/domain)" {
+  class LevelDefinition {
+    +gameId: GameId
+    +levelNumber: number
+    +difficulty: Difficulty
+    +version: LevelVersion
+    +config: Record<string, unknown>
+    +update(difficulty, config, registry, now): LevelDefinition
+  }
+
+  class HexaFitLevelValidator {
+    +validate(config: unknown): void
+  }
+
+  HexaFitLevelValidator ..|> ILevelConfigValidator
+  LevelDefinition --> GameId
+  LevelDefinition ..> GameVariantRegistry : validates config
+}
+@enduml

@@ -1,39 +1,35 @@
 # Extensibility Guide — HexaBlock Suite Backend (NestJS)
 
-This document explains how the HexaBlock Suite backend models variability across game variants (`hexa_lines`, `hexa_fit`, `hexa_merge`) and which files must be **created** versus **never modified** when adding a new variant (e.g., `hexa_fill` or `hexa_sort`).
+This document explains how the HexaBlock Suite backend models variability across **GameVariant**s (`hexa_lines`, `hexa_fit`, `hexa_merge`) under the 5-Zone Modular Hexagonal Architecture ([ADR-0003](adr/0003-generic-gameid-and-level-schema.md), [ADR-0005](adr/0005-5-zone-modular-hexagonal-architecture.md), [ADR-0007](adr/0007-progress-leaderboard-levels-contracts-and-concurrency.md)) and which files are **created** versus **never modified** when adding a new variant (e.g., `hexa_fill`).
 
 ---
 
 ## 1. Core Extensibility Principle (Open/Closed Principle)
 
-Every synchronization, leaderboard, and level-management flow in the backend is parameterized by the canonical `gameId` dimension and delegates variant-specific rules to registered policies:
+Every progress synchronization, leaderboard query, and level-management flow is parameterized by the canonical `GameId` dimension and delegates variant-specific rules polymorphically to `GameVariantRegistry` in `src/shared/core/domain/`:
 
-- **`IGameVariantBackendFactory` / `IGameVariantPolicy<TLevelSpec>`:** defines whether a variant is endless (`high_score`) or level-based (`level_stars`), validates variant-specific progress invariants, specifies leaderboard ranking/tie-breaking (`IRankingStrategy`), and provides the variant's level payload validator (`ILevelValidationStrategy<TLevelSpec>`).
-- **`GameVariantRegistry`:** maps each canonical `gameId` to its registered policy/factory.
-- **Generic Level Envelope (`RF-013`):** every level shares a common envelope (`gameId`, `levelId`, `version`, `difficulty`, `spec`) where `spec` holds the per-`gameId` section validated by the variant's `ILevelValidationStrategy`.
+- **`GameVariantDescriptor` & Policies:** Declares play mode (`'ENDLESS' | 'LEVEL_BASED'`), whether per-level `LevelRecord`s and `levelNumber` leaderboard filters are supported, whether remote `LevelDefinition`s are served, and the variant's `ILevelConfigValidator`.
+- **`GameVariantRegistry`:** Maps each canonical `GameId` to its descriptor/validator with zero `if (gameId === ...)` branches in aggregates, use cases, or controllers.
+- **Canonical `LevelDefinition` Envelope (`RF-013`, `ADR-0007`):** Shares one envelope (`gameId`, `levelNumber`, `difficulty`, `version`, `config`) where `config` carries the variant-specific JSONB structure validated by the registered `ILevelConfigValidator`.
 
 ---
 
 ## 2. Step-by-Step: Adding a New Variant (e.g. `hexa_fill`)
 
-### Files to CREATE
+### Files to CREATE / REGISTER
 
-1. **Domain Variant Policy & Level Validator (`src/domain/variants/hexa_fill/`):**
-   - `hexa_fill_level_spec.ts` — immutable value object representing the `hexa_fill` section inside the generic level schema.
-   - `hexa_fill_level_validator.ts` — implements `ILevelValidationStrategy<HexaFillLevelSpec>` (e.g. verifying board coordinates and paint constraints).
-   - `hexa_fill_factory.ts` — implements `IGameVariantBackendFactory`, binding `gameId = 'hexa_fill'`, its progress model policy (`LevelStarsProgressPolicy` or `HighScoreProgressPolicy`), ranking strategy, and level validator.
-2. **DI Registration (`src/infrastructure/di/`):**
-   - Register `HexaFillBackendFactory` in the `GameVariantRegistry` provider list.
-3. **Seed Levels & Contract Fixtures (`test/_support/fixtures/`):**
-   - Add JSON level fixtures and contract test cases for `gameId: "hexa_fill"`.
+1. **Canonical Identifier & Variant Validator (`src/shared/core/domain/`):**
+   - Add `'hexa_fill'` to `ACTIVE_GAME_IDS` in `GameId.ts`.
+   - Implement `HexaFillLevelValidator` (`ILevelConfigValidator`) if the variant is `LEVEL_BASED`, and register its `GameVariantDescriptor` in `GameVariantRegistry`.
+2. **Seed Levels & Contract Fixtures (if `LEVEL_BASED`):**
+   - Add JSON level seed definitions and contract fixtures under `src/shared/infrastructure/out/persistence/seeders/` and `test/_support/fixtures/`.
 
 ### Files that are NEVER MODIFIED
 
-- `src/application/use-cases/sync-progress.use-case.ts`
-- `src/application/use-cases/get-leaderboard.use-case.ts`
-- `src/application/use-cases/get-levels.use-case.ts`
-- `src/application/use-cases/upsert-level.use-case.ts`
-- `src/application/decorators/*` (AOP decorators apply automatically to the new variant)
-- `src/adapters/controllers/*` (ProgressController, LeaderboardController, LevelsController)
-- Database schema / migrations (progress and level tables partition generically by `gameId`)
+- `src/modules/progress/core/domain/Progress.ts`
+- `src/modules/progress/core/application/*` (`SyncProgressUseCase`, `GetProgressUseCase`, `GetLeaderboardUseCase`)
+- `src/modules/levels/core/application/*` (`GetLevelsUseCase`, `PublishLevelUseCase`, `UpdateLevelUseCase`)
+- `src/shared/core/application/aop/*` (AOP decorators apply automatically to every variant)
+- `src/modules/{progress,levels}/infrastructure/in/controllers/*`
+- PostgreSQL 16 tables and TypeORM migrations (`player_progress`, `player_level_records`, and `levels` partition generically by `game_id` and store variant payloads in `JSONB`)
 - Existing variants (`hexa_lines`, `hexa_fit`, `hexa_merge`)

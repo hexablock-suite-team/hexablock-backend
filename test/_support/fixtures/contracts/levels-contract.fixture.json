@@ -1,0 +1,43 @@
+{
+  "endpoints": {
+    "listLevels": {
+      "path": "/api/v1/levels",
+      "requiresBearerAuth": false,
+      "queryParam": "gameId",
+      "supportedGameId": "hexa_fit",
+      "endlessGameIds": ["hexa_lines", "hexa_merge"],
+      "successStatus": 200,
+      "notModifiedStatus": 304,
+      "expectedItemKeys": ["gameId", "levelNumber", "difficulty", "version", "config"],
+      "expectedConfigKeys": ["figure", "pieces"],
+      "allowedDifficulties": ["EASY", "MEDIUM", "HARD"]
+    },
+    "publishLevel": {
+      "method": "POST",
+      "path": "/api/v1/levels",
+      "requiresAdminRole": true,
+      "createdStatus": 201,
+      "duplicateStatus": 409,
+      "forbiddenStatus": 403,
+      "expectedKeys": ["gameId", "levelNumber", "difficulty", "version", "config"]
+    },
+    "updateLevel": {
+      "method": "PUT",
+      "pathTemplate": "/api/v1/levels/:gameId/:levelNumber",
+      "requiresAdminRole": true,
+      "successStatus": 200,
+      "notFoundStatus": 404,
+      "forbiddenStatus": 403,
+      "expectedKeys": ["gameId", "levelNumber", "difficulty", "version", "config"]
+    },
+    "errorEnvelope": {
+      "requiredKeys": ["statusCode", "code", "message", "timestamp", "path"],
+      "forbiddenKeys": ["stack", "query", "sql"],
+      "statusCodes": {
+        "missingGameId": 400,
+        "unsupportedGameId": 400,
+        "endlessVariant": 400
+      }
+    }
+  }
+}

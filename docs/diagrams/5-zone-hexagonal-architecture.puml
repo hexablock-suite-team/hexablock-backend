@@ -1,0 +1,79 @@
+@startuml 5-zone-hexagonal-architecture
+!theme plain
+skinparam backgroundColor #FFFFFF
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+title HexaBlock Suite Backend - 5-Zone Modular Hexagonal Architecture (ADR-0005)
+
+package "Zone 4: Infrastructure IN (Driving Adapters)" #E8F1FA {
+  [AuthController\n(/api/v1/auth)]
+  [ProgressController\n(/api/v1/progress)]
+  [LeaderboardController\n(/api/v1/leaderboard)]
+  [LevelsController\n(/api/v1/levels)]
+  [HealthController\n(/api/health)]
+  [JwtAuthGuard / RolesGuard]
+  [DomainExceptionFilter]
+}
+
+package "Zone 2a: Ports IN (Driving Ports)" #FFF4E5 {
+  interface "IUseCase<TCommand, TResult>" as IUseCase
+  interface "IRegisterUserUseCase / ILoginUserUseCase / ILogoutUserUseCase"
+  interface "ISyncProgressUseCase / IGetPlayerProgressUseCase / IGetLeaderboardUseCase"
+  interface "IListLevelsUseCase / IPublishLevelUseCase / IUpdateLevelUseCase"
+}
+
+package "Zone 3: Core Application (Use Cases & AOP)" #E8F8F0 {
+  [AOP Decorators\n(ErrorHandling -> Logging -> Metrics -> Audit)]
+  [RegisterUserUseCase / LoginUserUseCase / LogoutUserUseCase]
+  [SyncProgressUseCase / GetPlayerProgressUseCase / GetLeaderboardUseCase]
+  [ListLevelsUseCase / PublishLevelUseCase / UpdateLevelUseCase]
+}
+
+package "Zone 1: Core Domain (Pure TypeScript)" #FDECEC {
+  [GameId / UserId / UserRole / DomainError]
+  [GameVariantRegistry]
+  [User / Email / Username]
+  [PlayerProgress / LevelRecord / LeaderboardEntry]
+  [LevelDefinition / HexaFitLevelValidator]
+}
+
+package "Zone 2b: Ports OUT (Driven Ports)" #FFF4E5 {
+  interface "IUserRepository / IPasswordHasher / ITokenService"
+  interface "IPlayerProgressRepository / ILeaderboardQueryPort"
+  interface "ILevelRepository"
+  interface "IClock / ILoggerPort / IMetricsPort / IAuditPort"
+}
+
+package "Zone 5: Infrastructure OUT (Driven Adapters - PG16)" #F3E8FA {
+  [PostgresUserRepository + UserOrmEntity + UserMapper]
+  [PostgresPlayerProgressRepository + ProgressMappers]
+  [PostgresLeaderboardQueryAdapter]
+  [PostgresLevelRepository + LevelOrmEntity + LevelMapper]
+  [BcryptPasswordHasher / JwtTokenService]
+  [SystemClock / NestLoggerAdapter / InMemoryMetricsAdapter / AuditLoggerAdapter]
+}
+
+[AuthController\n(/api/v1/auth)] --> [IRegisterUserUseCase / ILoginUserUseCase / ILogoutUserUseCase]
+[ProgressController\n(/api/v1/progress)] --> [ISyncProgressUseCase / IGetPlayerProgressUseCase / IGetLeaderboardUseCase]
+[LeaderboardController\n(/api/v1/leaderboard)] --> [ISyncProgressUseCase / IGetPlayerProgressUseCase / IGetLeaderboardUseCase]
+[LevelsController\n(/api/v1/levels)] --> [IListLevelsUseCase / IPublishLevelUseCase / IUpdateLevelUseCase]
+
+[AOP Decorators\n(ErrorHandling -> Logging -> Metrics -> Audit)] ..|> IUseCase
+[AOP Decorators\n(ErrorHandling -> Logging -> Metrics -> Audit)] --> [RegisterUserUseCase / LoginUserUseCase / LogoutUserUseCase]
+[AOP Decorators\n(ErrorHandling -> Logging -> Metrics -> Audit)] --> [SyncProgressUseCase / GetPlayerProgressUseCase / GetLeaderboardUseCase]
+[AOP Decorators\n(ErrorHandling -> Logging -> Metrics -> Audit)] --> [ListLevelsUseCase / PublishLevelUseCase / UpdateLevelUseCase]
+
+[RegisterUserUseCase / LoginUserUseCase / LogoutUserUseCase] --> [User / Email / Username]
+[SyncProgressUseCase / GetPlayerProgressUseCase / GetLeaderboardUseCase] --> [PlayerProgress / LevelRecord / LeaderboardEntry]
+[ListLevelsUseCase / PublishLevelUseCase / UpdateLevelUseCase] --> [LevelDefinition / HexaFitLevelValidator]
+
+[RegisterUserUseCase / LoginUserUseCase / LogoutUserUseCase] --> [IUserRepository / IPasswordHasher / ITokenService]
+[SyncProgressUseCase / GetPlayerProgressUseCase / GetLeaderboardUseCase] --> [IPlayerProgressRepository / ILeaderboardQueryPort]
+[ListLevelsUseCase / PublishLevelUseCase / UpdateLevelUseCase] --> [ILevelRepository]
+
+[PostgresUserRepository + UserOrmEntity + UserMapper] ..|> [IUserRepository / IPasswordHasher / ITokenService]
+[PostgresPlayerProgressRepository + ProgressMappers] ..|> [IPlayerProgressRepository / ILeaderboardQueryPort]
+[PostgresLeaderboardQueryAdapter] ..|> [IPlayerProgressRepository / ILeaderboardQueryPort]
+[PostgresLevelRepository + LevelOrmEntity + LevelMapper] ..|> [ILevelRepository]
+@enduml

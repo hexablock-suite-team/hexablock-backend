@@ -16,7 +16,8 @@
         "requiredUserKeys": ["id", "username", "email", "role"],
         "forbiddenKeys": ["password", "passwordHash"],
         "expectedNormalizedEmail": "ana@example.com",
-        "expectedDefaultRole": "PLAYER"
+        "expectedDefaultRole": "PLAYER",
+        "expectedExpiresInSeconds": 86400
       }
     },
     "login": {
@@ -30,12 +31,14 @@
       "expectedResponseShape": {
         "requiredTopLevelKeys": ["accessToken", "expiresInSeconds", "user"],
         "requiredUserKeys": ["id", "username", "email", "role"],
-        "forbiddenKeys": ["password", "passwordHash"]
+        "forbiddenKeys": ["password", "passwordHash"],
+        "expectedExpiresInSeconds": 86400
       }
     },
     "logout": {
       "method": "POST",
       "path": "/api/v1/auth/logout",
+      "requiresBearerAuth": true,
       "successStatus": 200,
       "expectedResponseShape": {
         "requiredTopLevelKeys": ["loggedOut", "timestamp"]

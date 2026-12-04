@@ -1,6 +1,6 @@
 # ADR-0004: Hybrid layered testing strategy with in-memory fakes and contract fixtures
 
-- Status: accepted
+- Status: partially superseded by [ADR-0006](0006-postgresql-16-only-and-typeorm-migrations.md) and [ADR-0007](0007-progress-leaderboard-levels-contracts-and-concurrency.md) (`test/adapters` consolidated into `test/integration` on real PostgreSQL 16; `test/application` standardized on 3-level `*TestingApi` + `*Mother` pattern)
 - Date: 2026-11-29
 - Requirements: RNF-04, RNF-05, RNF-06, RNF-07, RNF-09, RNF-10, RNF-12
 

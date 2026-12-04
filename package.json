@@ -14,15 +14,16 @@
     "start:prod": "node dist/main",
     "lint": "eslint \"{src,test}/**/*.ts\"",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "migration:run": "typeorm-ts-node-commonjs migration:run -d src/shared/infrastructure/out/persistence/data-source.ts",
+    "migration:revert": "typeorm-ts-node-commonjs migration:revert -d src/shared/infrastructure/out/persistence/data-source.ts",
+    "test": "jest --runInBand",
     "test:watch": "jest --watch",
-    "test:cov": "jest --coverage",
+    "test:cov": "jest --coverage --runInBand",
     "test:domain": "jest test/domain",
     "test:application": "jest test/application",
-    "test:adapters": "jest test/adapters",
-    "test:integration": "jest test/integration",
-    "test:contracts": "jest test/contracts",
-    "test:e2e": "jest test/integration test/contracts",
+    "test:integration": "jest test/integration --runInBand",
+    "test:contracts": "jest test/contracts --runInBand",
+    "test:e2e": "jest test/integration test/contracts --runInBand",
     "prepare": "husky"
   },
   "dependencies": {
@@ -41,7 +42,6 @@
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
-    "sqlite3": "^5.1.7",
     "typeorm": "^0.3.31"
   },
   "devDependencies": {
@@ -79,27 +79,29 @@
       "ts"
     ],
     "rootDir": ".",
+    "maxWorkers": 1,
+    "globalSetup": "<rootDir>/test/_support/postgres-global-setup.ts",
+    "globalTeardown": "<rootDir>/test/_support/postgres-global-teardown.ts",
     "setupFiles": [
       "<rootDir>/test/_support/jest.env.ts"
     ],
-    "testMatch": [
-      "<rootDir>/test/**/*.spec.ts",
-      "<rootDir>/src/**/*.spec.ts"
-    ],
+    "testRegex": ".*\\.spec\\.ts$",
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
     },
     "moduleNameMapper": {
-      "^@domain/(.*)$": "<rootDir>/src/domain/$1",
-      "^@application/(.*)$": "<rootDir>/src/application/$1",
-      "^@adapters/(.*)$": "<rootDir>/src/adapters/$1",
-      "^@infrastructure/(.*)$": "<rootDir>/src/infrastructure/$1"
+      "^@shared/(.*)$": "<rootDir>/src/shared/$1",
+      "^@modules/(.*)$": "<rootDir>/src/modules/$1",
+      "^@identity/(.*)$": "<rootDir>/src/modules/identity/$1",
+      "^@progress/(.*)$": "<rootDir>/src/modules/progress/$1",
+      "^@levels/(.*)$": "<rootDir>/src/modules/levels/$1"
     },
     "collectCoverageFrom": [
       "src/**/*.ts",
       "!src/main.ts",
       "!src/**/*.module.ts",
-      "!src/**/index.ts"
+      "!src/**/index.ts",
+      "!src/**/data-source.ts"
     ],
     "coverageDirectory": "./coverage",
     "coverageReporters": [

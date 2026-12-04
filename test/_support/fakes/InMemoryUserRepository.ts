@@ -1,5 +1,6 @@
-import { IUserRepository } from '../../../src/application';
-import { DuplicateAccountError, Email, User, UserId, Username } from '../../../src/domain';
+import { Email, User, Username } from '../../../src/modules/identity/core/domain';
+import { IUserRepository } from '../../../src/modules/identity/ports/out';
+import { DuplicateAccountError, UserId } from '../../../src/shared/core/domain';
 
 export class InMemoryUserRepository implements IUserRepository {
   private readonly usersById = new Map<string, User>();

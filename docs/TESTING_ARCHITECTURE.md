@@ -1,168 +1,78 @@
-# Testing Architecture — HexaBlock Suite (Backend NestJS/TypeScript)
+# Testing Architecture — HexaBlock Suite (Backend NestJS / TypeScript / PostgreSQL 16)
 
-> Documento **obligatorio**. Toda prueba de este repositorio DEBE seguir esta metodología.
-> Decisión arquitectónica registrada en [ADR-0004](adr/0004-testing-strategy.md).
-> Basado en los 4 pilares de Khorikov (*Unit Testing*, caps. 2–4), *The Test Boundary*
-> (R. C. Martin) y los requisitos de prueba del proyecto (`RNF-04`–`RNF-07`, `RNF-09`–`RNF-10`, `RNF-12`).
-
----
-
-## 0. Reglas no negociables
-
-1. **Enfoque en comportamiento (Classical School):** prueba comportamientos observables, contratos públicos, reglas de negocio (`BR-G1`–`BR-G5`) y casos borde requeridos; no escribas pruebas triviales para getters/setters de una línea ni acoples tests a detalles privados.
-2. **Patrón AAA** en cada test, expresado explícitamente con comentarios **`// Given` / `// When` / `// Then`**.
-3. **Convención de nombres:** `should_<expected_result>_when_<condition>` (en inglés), ej. `should_keep_higher_score_when_incoming_progress_has_lower_score`.
-4. **State over interaction:** verifica estado o resultado devuelto, NO llamadas internas. Usa mocks/spies de Jest (`jest.fn()`) **solo** cuando la interacción ES el comportamiento observable (ej. decoradores AOP de logging/métricas/caché o fronteras externas no gestionadas). **Cero mocks en `test/domain/`.**
-5. **Determinismo:** el tiempo se inyecta mediante el puerto `IClock` (`FixedClock` en tests). Prohibido usar `Math.random()`, `Date.now()` o `new Date()` sin argumentos dentro de `src/domain/`.
-6. **Resistencia al refactor:** un test no debe romperse al reestructurar la implementación interna.
-7. **Pruebas rápidas e independientes:** `domain/` y `application/` se prueban con repositorios fake in-memory en milisegundos; `integration/` prueba los endpoints HTTP con `supertest` y persistencia en memoria (fakes in-memory o SQLite `:memory:`).
+> Mandatory testing specification for `hexablock-backend`.
+> Recorded in [ADR-0004](adr/0004-testing-strategy.md), [ADR-0006](adr/0006-postgresql-16-only-and-typeorm-migrations.md), and [ADR-0007](adr/0007-progress-leaderboard-levels-contracts-and-concurrency.md).
+> Grounded in Vladimir Khorikov's 4 Pillars of Unit Testing (Classical School) and Robert C. Martin's *The Test Boundary*.
 
 ---
 
-## 1. Los 4 pilares de un buen unit test (Khorikov)
+## 1. Non-Negotiable Rules
 
-Cada prueba debe balancear:
-- **Protección ante regresiones**
-- **Resistencia al refactor**
-- **Feedback rápido** (milisegundos en TypeScript puro para `domain/`, `application/` y `adapters/`)
-- **Mantenibilidad** (ceremonia proporcional a la complejidad de la capa)
-
----
-
-## 2. Arquitectura híbrida por capas
-
-| Capa / Categoría | Runner | Estilo y colaboradores | Dobles y helpers permitidos |
-|---|---|---|---|
-| `src/domain/` — Entidades, VOs (`GameId`, `Progress`, `LevelRecord`, `LevelDefinition`, `Coord`), fusión monotónica (`BR-G3`), ranking (`BR-G4`) y validadores de nivel | `jest` | Unit tests directos AAA sobre lógica de dominio pura. | Constructores directos para VOs simples (`GameId.of('hexa_lines')`, `LevelRecord`). **Fluent Builders** (`ProgressBuilder`, `LevelDefinitionBuilder`) para estructuras complejas. **Cero `jest.fn()` / mocks.** |
-| `src/application/` — Casos de uso genéricos y decoradores AOP | `jest` | **Sociables** con `src/domain/` real + **repositorios fake in-memory** (`InMemoryUserRepository`, `InMemoryProgressRepository`, `InMemoryLevelRepository`, `FakePasswordHasher`, `FakeTokenService`, `FixedClock`). | **Test Harness** ligero cuando el cableado multi-puerto se repite. `jest.fn()` únicamente para verificar interacciones en decoradores AOP (`ILogger`, `IMetricsCollector`). |
-| `src/adapters/` — Controllers, Mappers y DTOs | `jest` | Pruebas de round-trip de mappers (`Entity ↔ DTO ↔ PersistenceRecord`) y traducción de errores de dominio a códigos HTTP (`RF-015`). | Builders y fixtures tipados. |
-| `integration/` — Endpoints REST (`RF-010`–`RF-015`) y carga de niveles JSON | `jest` + `supertest` | Flujos HTTP extremo a extremo (Registro/Login JWT, Sync Progress por `gameId`, Leaderboard global y por nivel, GET/PUT de niveles y validación de los ≥ 15 niveles JSON de Hexa Fit) con persistencia en memoria. | App NestJS de prueba con SQLite `:memory:` o repositorios in-memory + helper HTTP fluido. |
-| `contracts/` — Contrato cliente–backend (`RNF-07`) | `jest` | Pruebas contra **fixtures de contrato JSON/OpenAPI** compartidos con el cliente Flutter que verifican esquemas de request/response, dimensión obligatoria `gameId` y estructura uniforme de errores HTTP (`RF-014`, `RF-015`). | Fixtures JSON en `test/_support/fixtures/contracts/` + validadores de esquema OpenAPI/DTO. |
+1. **Behavior over implementation (Classical School):** Test observable state and public contracts at pre-agreed seams (`BR-G1`–`BR-G5`, `RF-010`–`RF-015`). Never test private methods, internal helper calls, or 1-line getters.
+2. **Explicit AAA structure:** Every test separates phases with `// Given`, `// When`, and `// Then` comments.
+3. **Strict test naming:** Every `it(...)` / `test(...)` name matches `^should_[a-z0-9_]+_when_[a-z0-9_]+$` in English snake_case (enforced by `python tool/check_architecture.py`).
+4. **State over interaction & mock hygiene:**
+   - **Zero mocks (`jest.fn`, `jest.spyOn`, `jest.mock`) and zero `@nestjs/*` imports in `test/domain/`.**
+   - **Zero raw `jest.fn`, `jest.spyOn`, or `jest.mock` inside `test/application/**/*.spec.ts`.** Driven repositories, hashers, token services, ID generators, and clocks use hand-written in-memory fakes (`InMemory*Repository`, `FakePasswordHasher`, `FakeTokenService`, `FixedClock`). Spies are permitted *only* inside `test/_support/api/*TestingApi.ts` for observable AOP side-effect ports (`ILoggerPort`, `IMetricsPort`, `IAuditPort`).
+   - Third-party auto-mocking libraries are strictly forbidden.
+5. **Determinism:** Time enters exclusively through `IClock` (`FixedClock` in tests). `Math.random()`, `Date.now()`, and no-arg `new Date()` are forbidden in `core/domain/` and `core/application/`.
 
 ---
 
-## 3. Ubicación de archivos
+## 2. Two High-Altitude Test Seams & Four Jest Suites
+
+| Suite | Seam | Style & Collaborators | Allowed Test Support |
+| :--- | :--- | :--- | :--- |
+| **`test/domain/`** | **Seam 1 (Pure Domain)** | Pure TypeScript unit specs exercising Aggregates, Value Objects, `GameVariantRegistry`, monotonic merge (`BR-G3`), tie-breakers (`BR-G4`), and `HexaFitLevelValidator` (`RF-013`). | `*Mother`s (`UserMother`, `ProgressMother`, `LevelDefinitionMother`) and direct VO factories (`GameId.of(...)`). Zero mocks. |
+| **`test/application/`** | **Seam 1 (Driving Ports `ports/in/`)** | Sociable 3-level living specifications invoking Driving Ports (`IUseCase<TCommand, TResult>`) against real `core/domain/` and hand-written in-memory Driven Port fakes. | Strict 3-level architecture: `*.spec.ts` -> `test/_support/api/*TestingApi.ts` -> `test/_support/mothers/*Mother.ts` + `test/_support/fakes/*`. |
+| **`test/integration/`** | **Seam 2 (HTTP & Persistence Boundary)** | Full NestJS `configureApp(app)` + Supertest HTTP E2E flows, persistence `*Mapper` round-trips, guards, `DomainExceptionFilter`, startup seeders, and concurrent row-locking against **real PostgreSQL 16** (`SEED_ON_BOOT=false` for isolated specs). | Real PostgreSQL 16 + TypeORM migrations (`synchronize: false`), `FixedClock` override where deterministic timestamps are asserted, `*Mother`s. |
+| **`test/contracts/`** | **Seam 2 (Client–Backend Contracts)** | Shared JSON/OpenAPI contract fixture verification (`RNF-07`) validating request/response schemas, mandatory `gameId` filtering, and uniform error envelopes against **real PostgreSQL 16**. | Contract JSON fixtures in `test/_support/fixtures/contracts/`. |
+
+---
+
+## 3. Strict 3-Level Architecture for `test/application/`
+
+```text
+[Level 1: Living Specification (test/application/*.spec.ts)]
+       |  calls only business-language given* / when* / then* methods
+       v
+[Level 2: Testing API (test/_support/api/*TestingApi.ts)]
+       |  wires SUT + InMemory* fakes (and AOP port spies when testing AOP)
+       |  catches DomainErrors in when* for clean assertions in then*
+       v
+[Level 3: Object Mother (test/_support/mothers/*Mother.ts)]
+          constructs valid Aggregate Roots and shared Value Objects
+```
+
+- **Object Mothers (`*Mother.ts`)** are created exclusively for **Aggregate Roots** (`User`, `Progress`, `LevelDefinition`) or shared Value Objects — never for internal child entities (`LevelRecord` instances are constructed through their owning `Progress` aggregate).
+- **Testing APIs (`*TestingApi.ts`)** encapsulate SUT construction so constructor changes in `core/application/` touch one helper file rather than dozens of `*.spec.ts` files.
+
+---
+
+## 4. Directory Layout
 
 ```text
 test/
   _support/
-    builders/        # ProgressBuilder, LevelDefinitionBuilder, UserBuilder
-    harnesses/       # ProgressSyncHarness, AuthTestHarness, ApiTestHarness
-    fakes/           # InMemoryUserRepository, InMemoryProgressRepository, InMemoryLevelRepository, FixedClock
-    fixtures/        # Fixtures JSON de contratos cliente-backend y los >=15 niveles de Hexa Fit
-  domain/            # Espeja src/domain: VOs, fusión monotónica, desempates de leaderboard, validación de niveles
-  application/       # Casos de uso genéricos y decoradores AOP
-  adapters/          # Round-trips de mappers/DTOs y filtros de excepción HTTP
-  integration/       # Endpoints HTTP con Supertest (JWT, progress, leaderboard, levels por gameId)
-  contracts/         # Validación de contratos JSON/OpenAPI cliente-backend
+    mothers/         # [Level 3] UserMother, ProgressMother, LevelDefinitionMother
+    api/             # [Level 2] AuthTestingApi, AopDecoratorTestingApi, ProgressTestingApi, LevelsTestingApi
+    fakes/           # Hand-written Driven Port fakes (InMemoryUserRepository, FixedClock, FakeTokenService, ...)
+    fixtures/        # Client-backend contract JSON fixtures & >= 15 hexa_fit level fixtures
+    postgres-test-env.ts
+    jest.env.ts
+  domain/            # [Suite 1] Pure TypeScript domain specs
+  application/       # [Suite 2] 3-level Driving Port & AOP specs
+  integration/       # [Suite 3] Supertest HTTP + PostgreSQL 16 persistence/mapper/guard/seeder specs
+  contracts/         # [Suite 4] Client-backend JSON/OpenAPI contract specs on PostgreSQL 16
 ```
 
 ---
 
-## 4. Plantillas concretas de HexaBlock Backend
+## 5. CI Pipeline & Verification Commands
 
-### 4.1 Dominio — Regla de monotonía de progreso (`BR-G3`)
+Every pull request in GitHub Actions runs:
 
-```typescript
-describe('Progress.merge', () => {
-  it('should_keep_existing_best_score_and_stars_when_incoming_progress_is_lower', () => {
-    // Given
-    const current = ProgressBuilder.forGame('hexa_fit')
-      .withLevelRecord({ levelId: 'level-01', stars: 3, bestScore: 1200, fewestMoves: 8, shortestTimeMs: 15000 })
-      .build();
-    const incoming = ProgressBuilder.forGame('hexa_fit')
-      .withLevelRecord({ levelId: 'level-01', stars: 1, bestScore: 600, fewestMoves: 14, shortestTimeMs: 28000 })
-      .build();
-
-    // When
-    const merged = current.merge(incoming);
-
-    // Then
-    const record = merged.getLevelRecord('level-01');
-    expect(record?.stars).toBe(3);
-    expect(record?.bestScore).toBe(1200);
-    expect(record?.fewestMoves).toBe(8);
-    expect(record?.shortestTimeMs).toBe(15000);
-  });
-});
-```
-
-### 4.2 Aplicación — Sociable con Fakes in-memory + Harness
-
-```typescript
-describe('SyncProgressUseCase', () => {
-  it('should_merge_and_persist_monotonic_progress_when_valid_game_id_is_synced', async () => {
-    // Given
-    const harness = new ProgressSyncHarness();
-    await harness.givenExistingProgress('user-1', 'hexa_lines', { bestScore: 1500 });
-
-    // When
-    const result = await harness.syncProgress.execute({
-      userId: 'user-1',
-      gameId: 'hexa_lines',
-      bestScore: 900,
-    });
-
-    // Then
-    expect(result.bestScore).toBe(1500);
-    const stored = await harness.progressRepo.findByUserAndGame('user-1', 'hexa_lines');
-    expect(stored?.bestScore).toBe(1500);
-  });
-});
-```
-
-### 4.3 Aplicación — Decorador AOP (interacción observable con `ILogger`)
-
-```typescript
-describe('LoggingUseCaseDecorator', () => {
-  it('should_record_entry_exit_and_duration_when_wrapped_use_case_succeeds', async () => {
-    // Given
-    const logger = { info: jest.fn(), error: jest.fn() };
-    const clock = new FixedClock([1000, 1045]);
-    const innerUseCase: IUseCase<{ gameId: string }, string> = {
-      execute: async (input) => `ok:${input.gameId}`,
-    };
-    const decorated = new LoggingUseCaseDecorator('SyncProgress', innerUseCase, logger, clock);
-
-    // When
-    const output = await decorated.execute({ gameId: 'hexa_merge' });
-
-    // Then
-    expect(output).toBe('ok:hexa_merge');
-    expect(logger.info).toHaveBeenCalledWith(
-      expect.stringContaining('SyncProgress'),
-      expect.objectContaining({ durationMs: 45 }),
-    );
-  });
-});
-```
-
----
-
-## 5. Casos borde e invariantes obligatorios
-
-- **Monotonicidad del progreso (`BR-G3`, `UC-016`):** `bestScore` nunca baja; en `hexa_fit`, `stars`, `bestScore`, `fewestMoves` y `shortestTimeMs` conservan siempre la mejor marca histórica independientemente del orden de llegada.
-- **Autoridad del leaderboard (`BR-G4`, `RF-012`, `UC-017`):** el ranking se calcula únicamente a partir del progreso sincronizado; criterio de desempate determinista documentado y probado cuando dos jugadores empatan en puntaje.
-- **Aislamiento por cuenta y dimensión `gameId` (`BR-G5`, `RF-011`–`RF-013`):** un usuario nunca sobrescribe el progreso de otro; `gameId` inválido o ausente produce error HTTP consistente (`400`/`422`).
-- **Validación de niveles (`RF-013`, `UC-019`):** esquema genérico con sección por `gameId`; en `hexa_fit`, suma de celdas de las piezas == cantidad de celdas de la figura objetivo; rechazo de niveles con huecos o áreas inconsistentes.
-- **Seguridad (`RF-010`, `RNF-09`, `RNF-10`, `UC-012`, `UC-013`, `UC-019`):** contraseñas almacenadas únicamente con hash, rechazo de credenciales inválidas (`401`), tokens JWT expirados o manipulados rechazados (`401`), endpoints administrativos de publicación de niveles protegidos por rol (`403`).
-
----
-
-## 6. CI y política de cobertura
-
-- **En cada PR (GitHub Actions):**
-  1. Ejecutar `python3 tool/check_architecture.py` para verificar pureza de imports en `src/domain/**`, `src/application/**` y `src/adapters/**` y convención de nombres `should_<expected_result>_when_<condition>`.
-  2. Ejecutar linter, chequeo de tipos (`tsc --noEmit`) y todas las suites de Jest (`domain`, `application`, `adapters`, `integration`, `contracts`).
-- **Cobertura informativa:** CI reporta la cobertura por capa en `$GITHUB_STEP_SUMMARY` sin umbral numérico duro (`ADR-0004`).
-
----
-
-## 7. Checklist antes de dar por hecho un test
-
-- [ ] ¿Sigue AAA (`// Given` / `// When` / `// Then`) y se lee claramente en lenguaje del dominio?
-- [ ] ¿El nombre sigue `should_<expected_result>_when_<condition>` en inglés?
-- [ ] ¿Verifica estado/resultado (y solo usa `jest.fn()` en fronteras no gestionadas o AOP)?
-- [ ] ¿Usa builders/harnesses cuando reducen ruido, sin sobre-ingeniería en VOs simples?
-- [ ] ¿No depende de `Math.random()` ni `Date.now()` / `new Date()` en `domain/`?
-- [ ] ¿Sobreviviría a un refactor interno sin romperse?
+1. **Architecture & Test Hygiene Guard:** `python3 tool/check_architecture.py`
+2. **Lint & Typecheck:** `npm run lint` and `npm run typecheck`
+3. **Tests & Coverage (with `postgres:16-alpine` service container):** `npm run test:cov` (informational layer coverage summary via `tool/summarize_coverage.py`)
+4. **Production Build:** `npm run build`

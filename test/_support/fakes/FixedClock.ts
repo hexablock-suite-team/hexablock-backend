@@ -1,4 +1,4 @@
-import { IClock } from '../../../src/application';
+import { IClock } from '../../../src/shared/ports/out';
 
 /**
  * Deterministic in-memory clock fake (`ADR-0004`, `docs/TESTING_ARCHITECTURE.md`).

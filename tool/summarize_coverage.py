@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Informational line-coverage summary for HexaBlock Suite Backend (ADR-0004).
+"""Informational line-coverage summary for HexaBlock Suite Backend (ADR-0004, ADR-0005).
 
 Reads LCOV coverage (`coverage/lcov.info`) produced by Jest (`npm run test:cov`)
-and prints a Markdown summary table grouped by Clean Architecture layer (`src/*`).
+and prints a Markdown summary table grouped by 5-Zone Modular Hexagonal bounded context & zone.
 
 Always exits 0: coverage is informational with no hard percentage gate.
 """
@@ -27,14 +27,16 @@ def normalize_src_path(source: str) -> str | None:
 
 def layer_bucket(src_path: str) -> str:
     parts = src_path.split("/")
-    if len(parts) >= 3 and parts[0] == "src" and parts[1] in {
-        "domain",
-        "application",
-        "adapters",
-        "infrastructure",
-    }:
-        return f"src/{parts[1]}"
-    return "src (other)"
+    if len(parts) >= 4 and parts[0] == "src" and parts[1] == "shared":
+        if parts[2] in {"core", "ports", "infrastructure"} and len(parts) >= 5:
+            return f"src/shared/{parts[2]}/{parts[3]}"
+        return f"src/shared/{parts[2]}"
+    if len(parts) >= 5 and parts[0] == "src" and parts[1] == "modules":
+        ctx = parts[2]
+        if parts[3] in {"core", "ports", "infrastructure"} and len(parts) >= 6:
+            return f"src/modules/{ctx}/{parts[3]}/{parts[4]}"
+        return f"src/modules/{ctx}"
+    return "src (root)"
 
 
 def collect_lcov_coverage(
@@ -69,7 +71,7 @@ def main() -> int:
     if coverage_dir.is_dir():
         collect_lcov_coverage(coverage_dir, file_hits)
 
-    print("### Informational Line Coverage (ADR-0004 — no hard gate)")
+    print("### Informational Line Coverage (ADR-0004 / ADR-0005 — no hard gate)")
     print()
 
     if not file_hits:
@@ -83,7 +85,7 @@ def main() -> int:
         bucket[1] += sum(1 for c in lines.values() if c > 0)
         bucket[2] += len(lines)
 
-    print("| Layer | Files | Lines Hit | Lines Found | Coverage |")
+    print("| Bounded Context / Zone | Files | Lines Hit | Lines Found | Coverage |")
     print("|---|---:|---:|---:|---:|")
 
     total_files = 0

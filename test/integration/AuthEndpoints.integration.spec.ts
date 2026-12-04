@@ -3,19 +3,20 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
-import { JwtAuthGuard, Roles, RolesGuard } from '../../src/adapters';
+import { AppModule } from '../../src/app.module';
+import { configureApp } from '../../src/main';
+import { IdentityModule } from '../../src/modules/identity/identity.module';
 import {
-  CLOCK_PORT,
   IPasswordHasher,
   IUserRepository,
   PASSWORD_HASHER_PORT,
   USER_REPOSITORY_PORT,
-} from '../../src/application';
-import { AppModule } from '../../src/infrastructure/app.module';
-import { AuthModule } from '../../src/infrastructure/auth/auth.module';
-import { configureApp } from '../../src/main';
-import { UserBuilder } from '../_support/builders/UserBuilder';
+} from '../../src/modules/identity/ports/out';
+import { JwtAuthGuard, Roles, RolesGuard } from '../../src/shared/infrastructure/in';
+import { CLOCK_PORT } from '../../src/shared/ports/out';
 import { FixedClock } from '../_support/fakes/FixedClock';
+import { UserMother } from '../_support/mothers/UserMother';
+import { truncatePublicTables } from '../_support/truncate-tables';
 
 @Controller('v1/auth/admin-probe')
 class AdminProbeTestController {
@@ -27,12 +28,12 @@ class AdminProbeTestController {
   }
 }
 
-describe('Auth HTTP Endpoints (Supertest + SQLite :memory:)', () => {
+describe('Auth HTTP Endpoints (Supertest + PostgreSQL 16)', () => {
   let app: INestApplication;
 
-  beforeEach(async () => {
+  beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [AppModule, AuthModule],
+      imports: [AppModule, IdentityModule],
       controllers: [AdminProbeTestController],
     })
       .overrideProvider(CLOCK_PORT)
@@ -44,13 +45,17 @@ describe('Auth HTTP Endpoints (Supertest + SQLite :memory:)', () => {
     await app.init();
   });
 
-  afterEach(async () => {
+  beforeEach(async () => {
+    await truncatePublicTables(app);
+  });
+
+  afterAll(async () => {
     if (app) {
       await app.close();
     }
   });
 
-  it('should_return_201_and_jwt_session_without_password_hash_when_register_payload_is_valid', async () => {
+  it('should_return_201_and_24h_jwt_session_without_password_hash_when_register_payload_is_valid', async () => {
     // Given
     const payload = {
       username: 'Ana_Player',
@@ -64,7 +69,7 @@ describe('Auth HTTP Endpoints (Supertest + SQLite :memory:)', () => {
     // Then
     expect(response.status).toBe(201);
     expect(typeof response.body.accessToken).toBe('string');
-    expect(response.body.expiresInSeconds).toBe(3600);
+    expect(response.body.expiresInSeconds).toBe(86400);
     expect(response.body.user).toEqual({
       id: expect.any(String),
       username: 'Ana_Player',
@@ -168,6 +173,7 @@ describe('Auth HTTP Endpoints (Supertest + SQLite :memory:)', () => {
 
     // Then
     expect(loginByEmail.status).toBe(200);
+    expect(loginByEmail.body.expiresInSeconds).toBe(86400);
     expect(loginByUsername.status).toBe(200);
     expect(meResponse.status).toBe(200);
     expect(meResponse.body).toEqual({
@@ -216,7 +222,7 @@ describe('Auth HTTP Endpoints (Supertest + SQLite :memory:)', () => {
     const secret = configService.getOrThrow<string>('JWT_SECRET');
     const expiredToken = await jwtService.signAsync(
       {
-        sub: 'user-1',
+        sub: '00000000-0000-4000-8000-000000000001',
         username: 'ana_player',
         email: 'ana@example.com',
         role: 'PLAYER',
@@ -248,12 +254,12 @@ describe('Auth HTTP Endpoints (Supertest + SQLite :memory:)', () => {
     const hasher = app.get<IPasswordHasher>(PASSWORD_HASHER_PORT);
     const adminHash = await hasher.hash('AdminPass123!');
     await userRepo.save(
-      UserBuilder.anAdmin()
-        .withId('seeded-admin-1')
-        .withUsername('sys_admin')
-        .withEmail('admin@hexablock.test')
-        .withPasswordHash(adminHash)
-        .build(),
+      UserMother.admin({
+        id: '11111111-1111-4111-8111-111111111111',
+        username: 'sys_admin',
+        email: 'admin@hexablock.test',
+        passwordHash: adminHash,
+      }),
     );
 
     const playerRegister = await request(app.getHttpServer()).post('/api/v1/auth/register').send({
@@ -281,16 +287,25 @@ describe('Auth HTTP Endpoints (Supertest + SQLite :memory:)', () => {
     expect(adminProbe.body).toEqual({ ok: true });
   });
 
-  it('should_return_200_logged_out_payload_when_post_logout_is_called', async () => {
+  it('should_return_200_logged_out_payload_when_authenticated_and_401_when_unauthenticated', async () => {
     // Given
-    const server = app.getHttpServer();
+    const registerRes = await request(app.getHttpServer()).post('/api/v1/auth/register').send({
+      username: 'logout_player',
+      email: 'logout@hexablock.test',
+      password: 'PlayerPass123!',
+    });
 
     // When
-    const response = await request(server).post('/api/v1/auth/logout');
+    const unauthenticatedLogout = await request(app.getHttpServer()).post('/api/v1/auth/logout');
+    const authenticatedLogout = await request(app.getHttpServer())
+      .post('/api/v1/auth/logout')
+      .set('Authorization', `Bearer ${registerRes.body.accessToken as string}`);
 
     // Then
-    expect(response.status).toBe(200);
-    expect(response.body).toEqual({
+    expect(unauthenticatedLogout.status).toBe(401);
+    expect(unauthenticatedLogout.body.code).toBe('SESSION_EXPIRED_OR_INVALID');
+    expect(authenticatedLogout.status).toBe(200);
+    expect(authenticatedLogout.body).toEqual({
       loggedOut: true,
       timestamp: '2026-11-29T12:00:00.000Z',
     });

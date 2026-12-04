@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check Clean Architecture imports and test conventions
+      - name: Check 5-Zone Modular Hexagonal Architecture imports and test conventions
         run: python3 tool/check_architecture.py
 
   lint-and-typecheck:
@@ -69,6 +69,20 @@ jobs:
   test-and-coverage:
     name: Tests & Coverage
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: hexablock
+          POSTGRES_PASSWORD: hexablock_ci_password
+          POSTGRES_DB: hexablock_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hexablock -d hexablock_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -97,8 +111,15 @@ jobs:
             npm install
           fi
 
-      - name: Run Jest suites with informational coverage
+      - name: Run Jest suites with informational coverage against PostgreSQL 16
         if: steps.check-pkg.outputs.has_pkg == 'true'
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgres://hexablock:hexablock_ci_password@localhost:5432/hexablock_test
+          JWT_SECRET: ci-test-jwt-secret-key-for-jest-suites-32chars
+          JWT_EXPIRES_IN: 24h
+          BCRYPT_ROUNDS: '4'
+          SEED_ON_BOOT: 'false'
         run: |
           set -euo pipefail
           rm -rf coverage

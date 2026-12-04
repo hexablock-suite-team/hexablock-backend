@@ -17,14 +17,8 @@ lerna-debug.log*
 .env.*
 !.env.example
 
-# Local SQLite database files (C-002)
-*.sqlite
-*.sqlite3
-*.sqlite-journal
-*.sqlite-shm
-*.sqlite-wal
-*.db
-*.db-journal
+# Ephemeral PostgreSQL test harness state
+.tmp-pg-test-state.json
 
 # Test coverage & reports
 /coverage

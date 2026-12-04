@@ -3,10 +3,11 @@ import * as path from 'path';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
-import { CLOCK_PORT } from '../../src/application';
-import { AppModule } from '../../src/infrastructure/app.module';
+import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/main';
+import { CLOCK_PORT } from '../../src/shared/ports/out';
 import { FixedClock } from '../_support/fakes/FixedClock';
+import { truncatePublicTables } from '../_support/truncate-tables';
 
 interface AuthContractFixture {
   endpoints: {
@@ -20,6 +21,7 @@ interface AuthContractFixture {
         forbiddenKeys: string[];
         expectedNormalizedEmail: string;
         expectedDefaultRole: string;
+        expectedExpiresInSeconds: number;
       };
     };
     login: {
@@ -30,10 +32,12 @@ interface AuthContractFixture {
         requiredTopLevelKeys: string[];
         requiredUserKeys: string[];
         forbiddenKeys: string[];
+        expectedExpiresInSeconds: number;
       };
     };
     logout: {
       path: string;
+      requiresBearerAuth: boolean;
       successStatus: number;
       expectedResponseShape: {
         requiredTopLevelKeys: string[];
@@ -52,19 +56,17 @@ interface AuthContractFixture {
   };
 }
 
-describe('Auth Client-Backend Contract Fixture (RNF-07)', () => {
+describe('Auth Client-Backend Contract Fixture (RNF-07, PostgreSQL 16)', () => {
   let app: INestApplication;
   let contract: AuthContractFixture;
 
-  beforeAll(() => {
+  beforeAll(async () => {
     const fixturePath = path.resolve(
       __dirname,
       '../_support/fixtures/contracts/auth-contract.fixture.json',
     );
     contract = JSON.parse(fs.readFileSync(fixturePath, 'utf-8')) as AuthContractFixture;
-  });
 
-  beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
     })
@@ -77,8 +79,14 @@ describe('Auth Client-Backend Contract Fixture (RNF-07)', () => {
     await app.init();
   });
 
-  afterEach(async () => {
-    await app.close();
+  beforeEach(async () => {
+    await truncatePublicTables(app);
+  });
+
+  afterAll(async () => {
+    if (app) {
+      await app.close();
+    }
   });
 
   it('should_satisfy_shared_json_contract_for_register_login_logout_and_errors_when_called', async () => {
@@ -90,7 +98,10 @@ describe('Auth Client-Backend Contract Fixture (RNF-07)', () => {
       .post(register.path)
       .send(register.sampleRequest);
     const loginRes = await request(app.getHttpServer()).post(login.path).send(login.sampleRequest);
-    const logoutRes = await request(app.getHttpServer()).post(logout.path);
+    const logoutRes = await request(app.getHttpServer())
+      .post(logout.path)
+      .set('Authorization', `Bearer ${loginRes.body.accessToken as string}`);
+    const unauthenticatedLogoutRes = await request(app.getHttpServer()).post(logout.path);
     const duplicateRes = await request(app.getHttpServer())
       .post(register.path)
       .send(register.sampleRequest);
@@ -111,16 +122,24 @@ describe('Auth Client-Backend Contract Fixture (RNF-07)', () => {
       register.expectedResponseShape.expectedNormalizedEmail,
     );
     expect(registerRes.body.user.role).toBe(register.expectedResponseShape.expectedDefaultRole);
+    expect(registerRes.body.expiresInSeconds).toBe(
+      register.expectedResponseShape.expectedExpiresInSeconds,
+    );
 
     expect(loginRes.status).toBe(login.successStatus);
     for (const key of login.expectedResponseShape.requiredTopLevelKeys) {
       expect(loginRes.body).toHaveProperty(key);
     }
+    expect(loginRes.body.expiresInSeconds).toBe(
+      login.expectedResponseShape.expectedExpiresInSeconds,
+    );
 
     expect(logoutRes.status).toBe(logout.successStatus);
     for (const key of logout.expectedResponseShape.requiredTopLevelKeys) {
       expect(logoutRes.body).toHaveProperty(key);
     }
+
+    expect(unauthenticatedLogoutRes.status).toBe(errorEnvelope.statusCodes.expiredOrInvalidToken);
 
     expect(duplicateRes.status).toBe(errorEnvelope.statusCodes.duplicateAccount);
     for (const key of errorEnvelope.requiredKeys) {

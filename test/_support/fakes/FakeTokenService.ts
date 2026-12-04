@@ -1,11 +1,11 @@
-import { IssuedToken, ITokenService, TokenPayload } from '../../../src/application';
-import { InvalidOrExpiredSessionError } from '../../../src/domain';
+import { InvalidOrExpiredSessionError } from '../../../src/shared/core/domain';
+import { IssuedToken, ITokenService, TokenPayload } from '../../../src/shared/ports/out';
 
 export class FakeTokenService implements ITokenService {
   private readonly tokens = new Map<string, { payload: TokenPayload; expired: boolean }>();
   private counter = 0;
 
-  constructor(private readonly expiresInSeconds = 3600) {}
+  constructor(private readonly expiresInSeconds = 86400) {}
 
   public async issueAccessToken(payload: TokenPayload): Promise<IssuedToken> {
     this.counter += 1;

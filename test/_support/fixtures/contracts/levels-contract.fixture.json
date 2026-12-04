@@ -1,0 +1,25 @@
+{
+  "endpoints": {
+    "listLevels": {
+      "path": "/api/v1/levels",
+      "requiresBearerAuth": false,
+      "queryParam": "gameId",
+      "supportedGameId": "hexa_fit",
+      "endlessGameIds": ["hexa_lines", "hexa_merge"],
+      "successStatus": 200,
+      "notModifiedStatus": 304,
+      "expectedItemKeys": ["gameId", "levelNumber", "difficulty", "version", "config"],
+      "expectedConfigKeys": ["figure", "pieces"],
+      "allowedDifficulties": ["EASY", "MEDIUM", "HARD"]
+    },
+    "errorEnvelope": {
+      "requiredKeys": ["statusCode", "code", "message", "timestamp", "path"],
+      "forbiddenKeys": ["stack", "query", "sql"],
+      "statusCodes": {
+        "missingGameId": 400,
+        "unsupportedGameId": 400,
+        "endlessVariant": 400
+      }
+    }
+  }
+}

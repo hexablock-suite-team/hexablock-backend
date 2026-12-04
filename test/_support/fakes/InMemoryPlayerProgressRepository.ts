@@ -19,6 +19,10 @@ export class InMemoryPlayerProgressRepository implements IPlayerProgressReposito
     );
   }
 
+  public listAll(): PlayerProgress[] {
+    return Array.from(this.store.values());
+  }
+
   public async findByUserAndGame(userId: UserId, gameId: GameId): Promise<PlayerProgress | null> {
     return this.store.get(InMemoryPlayerProgressRepository.key(userId, gameId)) ?? null;
   }

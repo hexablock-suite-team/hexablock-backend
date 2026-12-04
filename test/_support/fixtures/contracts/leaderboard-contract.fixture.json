@@ -1,0 +1,24 @@
+{
+  "contractVersion": "1.0.0",
+  "basePath": "/api/v1/leaderboard",
+  "endpoints": {
+    "getGlobalLeaderboard": {
+      "method": "GET",
+      "path": "/api/v1/leaderboard?gameId=hexa_lines&limit=50&offset=0",
+      "successStatus": 200,
+      "expectedResponseShape": {
+        "requiredKeys": ["gameId", "levelNumber", "totalEntries", "entries", "currentPlayer"],
+        "requiredEntryKeys": ["rank", "userId", "username", "score", "achievedAt"]
+      }
+    },
+    "getPerLevelLeaderboard": {
+      "method": "GET",
+      "path": "/api/v1/leaderboard?gameId=hexa_fit&levelNumber=1&limit=50&offset=0",
+      "successStatus": 200,
+      "expectedResponseShape": {
+        "requiredKeys": ["gameId", "levelNumber", "totalEntries", "entries", "currentPlayer"],
+        "requiredEntryKeys": ["rank", "userId", "username", "score", "achievedAt"]
+      }
+    }
+  }
+}

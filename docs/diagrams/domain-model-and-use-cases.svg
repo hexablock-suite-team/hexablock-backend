@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 520" width="1040" height="520" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1040" height="520" fill="#ffffff"/>
+  <text x="520" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">HexaBlock Suite Backend — Domain Model &amp; Polymorphic Variant Registry</text>
+
+  <!-- Shared Kernel -->
+  <rect x="300" y="56" width="440" height="128" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="520" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">Shared Kernel (src/shared/core/domain)</text>
+  <rect x="320" y="92" width="170" height="76" rx="6" fill="#ffffff" stroke="#f59e0b"/>
+  <text x="405" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">GameId</text>
+  <text x="405" y="134" text-anchor="middle" font-size="10" fill="#475569">hexa_lines | hexa_fit</text>
+  <text x="405" y="150" text-anchor="middle" font-size="10" fill="#475569">hexa_merge</text>
+
+  <rect x="510" y="92" width="210" height="76" rx="6" fill="#ffffff" stroke="#f59e0b"/>
+  <text x="615" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">GameVariantRegistry</text>
+  <text x="615" y="134" text-anchor="middle" font-size="10" fill="#475569">ENDLESS vs LEVEL_BASED</text>
+  <text x="615" y="150" text-anchor="middle" font-size="10" fill="#475569">ILevelConfigValidator</text>
+
+  <!-- Identity Context -->
+  <rect x="28" y="230" width="280" height="240" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="168" y="254" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">Identity Context</text>
+  <rect x="48" y="274" width="240" height="170" rx="6" fill="#ffffff" stroke="#38bdf8"/>
+  <text x="168" y="298" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">User (PlayerAccount)</text>
+  <text x="168" y="324" text-anchor="middle" font-size="11" fill="#334155">id: UserId</text>
+  <text x="168" y="346" text-anchor="middle" font-size="11" fill="#334155">username: Username</text>
+  <text x="168" y="368" text-anchor="middle" font-size="11" fill="#334155">email: Email (lowercase)</text>
+  <text x="168" y="390" text-anchor="middle" font-size="11" fill="#334155">role: UserRole (PLAYER | ADMIN)</text>
+  <text x="168" y="416" text-anchor="middle" font-size="10" fill="#64748b">RF-010, UC-012..014</text>
+
+  <!-- Progress Context -->
+  <rect x="336" y="230" width="368" height="240" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="520" y="254" text-anchor="middle" font-size="13" font-weight="700" fill="#15803d">Progress &amp; Leaderboard Context</text>
+  <rect x="356" y="274" width="160" height="170" rx="6" fill="#ffffff" stroke="#4ade80"/>
+  <text x="436" y="298" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">PlayerProgress</text>
+  <text x="436" y="322" text-anchor="middle" font-size="10" fill="#334155">userId + gameId</text>
+  <text x="436" y="342" text-anchor="middle" font-size="10" fill="#334155">bestScore, achievedAt</text>
+  <text x="436" y="362" text-anchor="middle" font-size="10" fill="#334155">levelRecords[]</text>
+  <text x="436" y="388" text-anchor="middle" font-size="10" fill="#047857">merge() monotonic</text>
+  <text x="436" y="414" text-anchor="middle" font-size="10" fill="#64748b">BR-G3, UC-016</text>
+
+  <rect x="528" y="274" width="156" height="170" rx="6" fill="#ffffff" stroke="#4ade80"/>
+  <text x="606" y="298" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">LeaderboardEntry</text>
+  <text x="606" y="322" text-anchor="middle" font-size="10" fill="#334155">rank, userId, username</text>
+  <text x="606" y="342" text-anchor="middle" font-size="10" fill="#334155">score &gt; 0, achievedAt</text>
+  <text x="606" y="368" text-anchor="middle" font-size="10" fill="#047857">TieBreakerPolicy:</text>
+  <text x="606" y="386" text-anchor="middle" font-size="10" fill="#334155">score DESC, achievedAt ASC,</text>
+  <text x="606" y="402" text-anchor="middle" font-size="10" fill="#334155">userId ASC (UC-017)</text>
+
+  <!-- Levels Context -->
+  <rect x="732" y="230" width="280" height="240" rx="10" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
+  <text x="872" y="254" text-anchor="middle" font-size="13" font-weight="700" fill="#be185d">Levels Context</text>
+  <rect x="752" y="274" width="240" height="170" rx="6" fill="#ffffff" stroke="#f472b6"/>
+  <text x="872" y="298" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">LevelDefinition</text>
+  <text x="872" y="322" text-anchor="middle" font-size="11" fill="#334155">gameId, levelNumber</text>
+  <text x="872" y="344" text-anchor="middle" font-size="11" fill="#334155">difficulty, version</text>
+  <text x="872" y="366" text-anchor="middle" font-size="11" fill="#334155">config (JSONB)</text>
+  <text x="872" y="392" text-anchor="middle" font-size="10" fill="#9d174d">HexaFitLevelValidator</text>
+  <text x="872" y="416" text-anchor="middle" font-size="10" fill="#64748b">RF-013, UC-019</text>
+
+  <!-- Connectors -->
+  <defs>
+    <marker id="arr2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <line x1="450" y1="184" x2="450" y2="228" stroke="#475569" stroke-width="1.5" marker-end="url(#arr2)"/>
+  <line x1="600" y1="184" x2="800" y2="228" stroke="#475569" stroke-width="1.5" marker-end="url(#arr2)"/>
+  <text x="520" y="498" text-anchor="middle" font-size="12" fill="#475569">Adding a 4th variant registers a new descriptor/validator in GameVariantRegistry without editing use cases or tables.</text>
+</svg>

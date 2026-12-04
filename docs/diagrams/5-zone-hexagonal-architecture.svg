@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 620" width="1120" height="620" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1120" height="620" fill="#ffffff"/>
+  <text x="560" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#1e293b">HexaBlock Suite Backend — 5-Zone Modular Hexagonal Architecture (ADR-0005)</text>
+
+  <!-- Zone 4: Infrastructure IN -->
+  <rect x="24" y="60" width="200" height="520" rx="10" fill="#e8f1fa" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="124" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">Zone 4: Infrastructure IN</text>
+  <rect x="40" y="106" width="168" height="48" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="124" y="128" text-anchor="middle" font-size="12" font-weight="600" fill="#1e293b">AuthController</text>
+  <text x="124" y="144" text-anchor="middle" font-size="10" fill="#475569">/api/v1/auth/*</text>
+
+  <rect x="40" y="170" width="168" height="48" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="124" y="192" text-anchor="middle" font-size="12" font-weight="600" fill="#1e293b">ProgressController</text>
+  <text x="124" y="208" text-anchor="middle" font-size="10" fill="#475569">/api/v1/progress/*</text>
+
+  <rect x="40" y="234" width="168" height="48" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="124" y="256" text-anchor="middle" font-size="12" font-weight="600" fill="#1e293b">LeaderboardController</text>
+  <text x="124" y="272" text-anchor="middle" font-size="10" fill="#475569">/api/v1/leaderboard</text>
+
+  <rect x="40" y="298" width="168" height="48" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="124" y="320" text-anchor="middle" font-size="12" font-weight="600" fill="#1e293b">LevelsController</text>
+  <text x="124" y="336" text-anchor="middle" font-size="10" fill="#475569">/api/v1/levels*</text>
+
+  <rect x="40" y="362" width="168" height="48" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="124" y="384" text-anchor="middle" font-size="12" font-weight="600" fill="#1e293b">HealthController</text>
+  <text x="124" y="400" text-anchor="middle" font-size="10" fill="#475569">/api/health</text>
+
+  <rect x="40" y="426" width="168" height="60" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+  <text x="124" y="450" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">JwtAuthGuard / RolesGuard</text>
+  <text x="124" y="468" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">DomainExceptionFilter</text>
+
+  <!-- Zone 2a: Ports IN -->
+  <rect x="248" y="60" width="170" height="520" rx="10" fill="#fff4e5" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="333" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">Zone 2a: Ports IN</text>
+  <rect x="262" y="106" width="142" height="56" rx="6" fill="#ffffff" stroke="#fcd34d"/>
+  <text x="333" y="130" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">IUseCase&lt;C, R&gt;</text>
+  <text x="333" y="148" text-anchor="middle" font-size="10" fill="#475569">Driving Port Base</text>
+
+  <rect x="262" y="180" width="142" height="72" rx="6" fill="#ffffff" stroke="#fcd34d"/>
+  <text x="333" y="204" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">Identity Ports IN</text>
+  <text x="333" y="222" text-anchor="middle" font-size="10" fill="#475569">Register / Login / Logout</text>
+
+  <rect x="262" y="270" width="142" height="72" rx="6" fill="#ffffff" stroke="#fcd34d"/>
+  <text x="333" y="294" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">Progress Ports IN</text>
+  <text x="333" y="312" text-anchor="middle" font-size="10" fill="#475569">Sync / Get / Leaderboard</text>
+
+  <rect x="262" y="360" width="142" height="72" rx="6" fill="#ffffff" stroke="#fcd34d"/>
+  <text x="333" y="384" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">Levels Ports IN</text>
+  <text x="333" y="402" text-anchor="middle" font-size="10" fill="#475569">List / Publish / Update</text>
+
+  <!-- Zones 1 & 3: Core Hexagon -->
+  <rect x="442" y="60" width="236" height="520" rx="10" fill="#e8f8f0" stroke="#10b981" stroke-width="1.5"/>
+  <text x="560" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">Zones 3 &amp; 1: Pure Core</text>
+
+  <rect x="456" y="102" width="208" height="74" rx="6" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="560" y="122" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">AOP Decorators (Zone 3)</text>
+  <text x="560" y="140" text-anchor="middle" font-size="10" fill="#334155">ErrorHandling -> Logging</text>
+  <text x="560" y="156" text-anchor="middle" font-size="10" fill="#334155">-> Metrics -> Audit</text>
+
+  <rect x="456" y="190" width="208" height="126" rx="6" fill="#ffffff" stroke="#6ee7b7"/>
+  <text x="560" y="210" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Use Cases (Zone 3)</text>
+  <text x="560" y="232" text-anchor="middle" font-size="10" fill="#334155">Register / Login / Logout</text>
+  <text x="560" y="252" text-anchor="middle" font-size="10" fill="#334155">SyncProgress / GetProgress</text>
+  <text x="560" y="272" text-anchor="middle" font-size="10" fill="#334155">GetLeaderboard</text>
+  <text x="560" y="292" text-anchor="middle" font-size="10" fill="#334155">List / Publish / UpdateLevel</text>
+
+  <rect x="456" y="330" width="208" height="232" rx="8" fill="#fdecec" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="560" y="354" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">Zone 1: Core Domain</text>
+  <text x="560" y="378" text-anchor="middle" font-size="11" fill="#1e293b">GameId, UserId, UserRole</text>
+  <text x="560" y="400" text-anchor="middle" font-size="11" fill="#1e293b">GameVariantRegistry</text>
+  <text x="560" y="422" text-anchor="middle" font-size="11" fill="#1e293b">DomainError Catalog</text>
+  <text x="560" y="448" text-anchor="middle" font-size="11" fill="#1e293b">User, Email, Username</text>
+  <text x="560" y="472" text-anchor="middle" font-size="11" fill="#1e293b">PlayerProgress, LevelRecord</text>
+  <text x="560" y="496" text-anchor="middle" font-size="11" fill="#1e293b">LeaderboardEntry, TieBreaker</text>
+  <text x="560" y="520" text-anchor="middle" font-size="11" fill="#1e293b">LevelDefinition, Coord</text>
+  <text x="560" y="544" text-anchor="middle" font-size="11" fill="#1e293b">HexaFitLevelValidator</text>
+
+  <!-- Zone 2b: Ports OUT -->
+  <rect x="702" y="60" width="170" height="520" rx="10" fill="#fff4e5" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="787" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">Zone 2b: Ports OUT</text>
+  <rect x="716" y="110" width="142" height="70" rx="6" fill="#ffffff" stroke="#fcd34d"/>
+  <text x="787" y="136" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">IUserRepository</text>
+  <text x="787" y="156" text-anchor="middle" font-size="10" fill="#475569">IPasswordHasher / IToken</text>
+
+  <rect x="716" y="200" width="142" height="70" rx="6" fill="#ffffff" stroke="#fcd34d"/>
+  <text x="787" y="226" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">IPlayerProgressRepo</text>
+  <text x="787" y="246" text-anchor="middle" font-size="10" fill="#475569">ILeaderboardQueryPort</text>
+
+  <rect x="716" y="290" width="142" height="70" rx="6" fill="#ffffff" stroke="#fcd34d"/>
+  <text x="787" y="328" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">ILevelRepository</text>
+
+  <rect x="716" y="380" width="142" height="80" rx="6" fill="#ffffff" stroke="#fcd34d"/>
+  <text x="787" y="406" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">Shared Driven Ports</text>
+  <text x="787" y="426" text-anchor="middle" font-size="10" fill="#475569">IClock, IIdGenerator</text>
+  <text x="787" y="444" text-anchor="middle" font-size="10" fill="#475569">ILogger, IMetrics, IAudit</text>
+
+  <!-- Zone 5: Infrastructure OUT -->
+  <rect x="896" y="60" width="200" height="520" rx="10" fill="#f3e8fa" stroke="#8b5cf6" stroke-width="1.5"/>
+  <text x="996" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#6d28d9">Zone 5: Infrastructure OUT</text>
+
+  <rect x="912" y="110" width="168" height="70" rx="6" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="996" y="134" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">PostgresUserRepository</text>
+  <text x="996" y="152" text-anchor="middle" font-size="10" fill="#475569">Bcrypt / JwtTokenService</text>
+
+  <rect x="912" y="200" width="168" height="70" rx="6" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="996" y="224" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">PostgresProgressRepo</text>
+  <text x="996" y="242" text-anchor="middle" font-size="10" fill="#475569">SELECT ... FOR UPDATE</text>
+
+  <rect x="912" y="290" width="168" height="70" rx="6" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="996" y="314" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">PostgresLevelRepository</text>
+  <text x="996" y="332" text-anchor="middle" font-size="10" fill="#475569">HexaFitLevelsSeeder</text>
+
+  <rect x="912" y="380" width="168" height="80" rx="6" fill="#ffffff" stroke="#c4b5fd"/>
+  <text x="996" y="406" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">PostgreSQL 16 + TypeORM</text>
+  <text x="996" y="426" text-anchor="middle" font-size="10" fill="#475569">Migrations (sync: false)</text>
+  <text x="996" y="444" text-anchor="middle" font-size="10" fill="#475569">SystemClock, NestLogger</text>
+
+  <!-- Inward dependency arrows -->
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <line x1="224" y1="300" x2="246" y2="300" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="418" y1="300" x2="440" y2="300" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="678" y1="300" x2="700" y2="300" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="896" y1="300" x2="874" y2="300" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="560" y="604" text-anchor="middle" font-size="12" fill="#475569">All dependencies point inward toward Zone 1 (Core Domain). Verified by tool/check_architecture.py.</text>
+</svg>

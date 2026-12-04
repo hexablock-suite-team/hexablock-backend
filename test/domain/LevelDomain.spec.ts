@@ -231,4 +231,43 @@ describe('Levels Pure Domain (UC-019)', () => {
       ),
     ).toThrow(InvalidLevelConfigError);
   });
+
+  it('should_increment_version_and_preserve_immutability_when_updating_level_definition', () => {
+    // Given
+    const registry = createLevelsVariantRegistry();
+    const initial = LevelDefinition.create(
+      {
+        gameId: GameId.HEXA_FIT,
+        levelNumber: 4,
+        difficulty: Difficulty.of('EASY'),
+        version: LevelVersion.initial(),
+        config: validFitConfig(),
+        updatedAt: FIXED_DATE,
+      },
+      registry,
+    );
+    const updatedConfig = {
+      ...validFitConfig(),
+      parMoves: 3,
+    };
+    const nextDate = new Date('2026-12-04T15:00:00.000Z');
+
+    // When
+    const updated = initial.update(
+      {
+        difficulty: Difficulty.of('HARD'),
+        config: updatedConfig,
+        updatedAt: nextDate,
+      },
+      registry,
+    );
+
+    // Then
+    expect(updated.version.value).toBe(2);
+    expect(updated.difficulty.value).toBe('HARD');
+    expect(updated.config).toEqual(updatedConfig);
+    expect(updated.updatedAt).toEqual(nextDate);
+    expect(initial.version.value).toBe(1);
+    expect(initial.difficulty.value).toBe('EASY');
+  });
 });

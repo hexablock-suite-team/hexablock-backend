@@ -12,11 +12,13 @@ import {
 import { LevelMapper } from '../../src/modules/levels/infrastructure/out';
 import { LEVEL_REPOSITORY_PORT, ILevelRepository } from '../../src/modules/levels/ports/out';
 import { GameId } from '../../src/shared/core/domain';
+import { ITokenService, TOKEN_SERVICE_PORT } from '../../src/shared/ports/out';
 import { truncatePublicTables } from '../_support/truncate-tables';
 
 describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)', () => {
   let app: INestApplication;
   let levelRepository: ILevelRepository;
+  let tokenService: ITokenService;
   const registry = createLevelsVariantRegistry();
 
   beforeAll(async () => {
@@ -29,7 +31,28 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
     await app.init();
 
     levelRepository = app.get<ILevelRepository>(LEVEL_REPOSITORY_PORT);
+    tokenService = app.get<ITokenService>(TOKEN_SERVICE_PORT);
   });
+
+  async function signAdminToken(): Promise<string> {
+    const issued = await tokenService.issueAccessToken({
+      sub: '00000000-0000-4000-8000-000000000001',
+      username: 'levels_admin',
+      email: 'admin@example.com',
+      role: 'ADMIN',
+    });
+    return issued.accessToken;
+  }
+
+  async function registerPlayer(): Promise<string> {
+    const res = await request(app.getHttpServer()).post('/api/v1/auth/register').send({
+      username: 'levels_player',
+      email: 'levels_player@example.com',
+      password: 'StrongPassword123!',
+    });
+    expect(res.status).toBe(201);
+    return res.body.accessToken as string;
+  }
 
   beforeEach(async () => {
     await truncatePublicTables(app);
@@ -144,5 +167,187 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
 
     expect(endlessMergeRes.status).toBe(400);
     expect(endlessMergeRes.body.code).toBe('UNSUPPORTED_VARIANT_OPERATION');
+  });
+
+  it('should_publish_new_level_at_version_one_and_reject_duplicate_when_called_by_admin', async () => {
+    // Given
+    const adminToken = await signAdminToken();
+    const payload = {
+      gameId: 'hexa_fit',
+      levelNumber: 16,
+      difficulty: 'MEDIUM',
+      config: buildLevel(16, 'MEDIUM').config,
+    };
+
+    // When
+    const createRes = await request(app.getHttpServer())
+      .post('/api/v1/levels')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(payload);
+    const dupRes = await request(app.getHttpServer())
+      .post('/api/v1/levels')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(payload);
+
+    // Then
+    expect(createRes.status).toBe(201);
+    expect(createRes.body).toMatchObject({
+      gameId: 'hexa_fit',
+      levelNumber: 16,
+      difficulty: 'MEDIUM',
+      version: 1,
+    });
+    expect(dupRes.status).toBe(409);
+    expect(dupRes.body.code).toBe('DUPLICATE_LEVEL_NUMBER');
+  });
+
+  it('should_reject_level_write_endpoints_with_401_or_403_when_unauthenticated_or_player', async () => {
+    // Given
+    const playerToken = await registerPlayer();
+    const validBody = {
+      gameId: 'hexa_fit',
+      levelNumber: 17,
+      difficulty: 'EASY',
+      config: buildLevel(17, 'EASY').config,
+    };
+
+    // When
+    const unauthPost = await request(app.getHttpServer()).post('/api/v1/levels').send(validBody);
+    const playerPost = await request(app.getHttpServer())
+      .post('/api/v1/levels')
+      .set('Authorization', `Bearer ${playerToken}`)
+      .send(validBody);
+    const unauthPut = await request(app.getHttpServer())
+      .put('/api/v1/levels/hexa_fit/1')
+      .send({ difficulty: 'HARD', config: validBody.config });
+    const playerPut = await request(app.getHttpServer())
+      .put('/api/v1/levels/hexa_fit/1')
+      .set('Authorization', `Bearer ${playerToken}`)
+      .send({ difficulty: 'HARD', config: validBody.config });
+
+    // Then
+    expect(unauthPost.status).toBe(401);
+    expect(playerPost.status).toBe(403);
+    expect(playerPost.body.code).toBe('FORBIDDEN_ROLE');
+    expect(unauthPut.status).toBe(401);
+    expect(playerPut.status).toBe(403);
+    expect(playerPut.body.code).toBe('FORBIDDEN_ROLE');
+  });
+
+  it('should_reject_level_publish_with_400_when_area_mismatches_or_variant_is_endless', async () => {
+    // Given
+    const adminToken = await signAdminToken();
+    const badAreaConfig = {
+      figure: {
+        cells: [
+          { q: 0, r: 0 },
+          { q: 1, r: 0 },
+          { q: 0, r: 1 },
+        ],
+      },
+      pieces: [{ pieceId: 'p1', cells: [{ q: 0, r: 0 }] }],
+      parMoves: 1,
+    };
+
+    // When
+    const badAreaRes = await request(app.getHttpServer())
+      .post('/api/v1/levels')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        gameId: 'hexa_fit',
+        levelNumber: 18,
+        difficulty: 'EASY',
+        config: badAreaConfig,
+      });
+    const endlessRes = await request(app.getHttpServer())
+      .post('/api/v1/levels')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        gameId: 'hexa_lines',
+        levelNumber: 1,
+        difficulty: 'EASY',
+        config: buildLevel(1, 'EASY').config,
+      });
+
+    // Then
+    expect(badAreaRes.status).toBe(400);
+    expect(badAreaRes.body.code).toBe('INVALID_LEVEL_AREA');
+    expect(endlessRes.status).toBe(400);
+    expect(endlessRes.body.code).toBe('UNSUPPORTED_VARIANT_OPERATION');
+  });
+
+  it('should_update_level_increment_version_refresh_etag_and_preserve_player_progress_when_admin_updates', async () => {
+    // Given
+    const adminToken = await signAdminToken();
+    const playerToken = await registerPlayer();
+    await levelRepository.save(buildLevel(1, 'EASY', 1));
+
+    const syncRes = await request(app.getHttpServer())
+      .put('/api/v1/progress/hexa_fit')
+      .set('Authorization', `Bearer ${playerToken}`)
+      .send({
+        levelRecords: [{ levelNumber: 1, stars: 3, bestScore: 500, fewestMoves: 4 }],
+      });
+    expect(syncRes.status).toBe(200);
+
+    const initialListRes = await request(app.getHttpServer()).get('/api/v1/levels?gameId=hexa_fit');
+    const initialEtag = initialListRes.headers.etag as string;
+
+    const updatedConfig = {
+      ...buildLevel(1, 'HARD').config,
+      parMoves: 5,
+    };
+
+    // When
+    const updateRes = await request(app.getHttpServer())
+      .put('/api/v1/levels/hexa_fit/1')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        difficulty: 'HARD',
+        config: updatedConfig,
+      });
+    const refreshedListRes = await request(app.getHttpServer())
+      .get('/api/v1/levels?gameId=hexa_fit')
+      .set('If-None-Match', initialEtag);
+    const progressRes = await request(app.getHttpServer())
+      .get('/api/v1/progress?gameId=hexa_fit')
+      .set('Authorization', `Bearer ${playerToken}`);
+
+    // Then
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body).toMatchObject({
+      gameId: 'hexa_fit',
+      levelNumber: 1,
+      difficulty: 'HARD',
+      version: 2,
+      config: updatedConfig,
+    });
+    expect(refreshedListRes.status).toBe(200);
+    expect(refreshedListRes.headers.etag).toBe('W/"levels-hexa_fit-1-2"');
+    expect(refreshedListRes.headers.etag).not.toBe(initialEtag);
+    expect(progressRes.status).toBe(200);
+    expect(progressRes.body.items[0].levelRecords[0]).toMatchObject({
+      levelNumber: 1,
+      stars: 3,
+      bestScore: 500,
+    });
+  });
+
+  it('should_return_404_level_not_found_when_updating_nonexistent_level', async () => {
+    // Given
+    const adminToken = await signAdminToken();
+
+    // When
+    const res = await request(app.getHttpServer())
+      .put('/api/v1/levels/hexa_fit/999')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        difficulty: 'HARD',
+        config: buildLevel(1, 'HARD').config,
+      });
+
+    // Then
+    expect(res.status).toBe(404);
+    expect(res.body.code).toBe('LEVEL_NOT_FOUND');
   });
 });

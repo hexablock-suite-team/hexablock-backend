@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hexablock-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hexablock}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hexablock}
+      POSTGRES_DB: ${POSTGRES_DB:-hexablock}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - hexablock_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER:-hexablock} -d $${POSTGRES_DB:-hexablock}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  hexablock_pgdata:
+

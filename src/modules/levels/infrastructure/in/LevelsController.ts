@@ -1,16 +1,53 @@
-import { Controller, Get, Headers, HttpStatus, Inject, Query, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  Query,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiHeader,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Response } from 'express';
-import { ErrorEnvelopeDto } from '../../../../shared/infrastructure/in';
-import { IListLevelsUseCase, LIST_LEVELS_USE_CASE } from '../../ports/in';
+import {
+  CurrentUser,
+  ErrorEnvelopeDto,
+  JwtAuthGuard,
+  Roles,
+  RolesGuard,
+} from '../../../../shared/infrastructure/in';
+import { TokenPayload } from '../../../../shared/ports/out';
+import {
+  IListLevelsUseCase,
+  IPublishLevelUseCase,
+  IUpdateLevelUseCase,
+  LIST_LEVELS_USE_CASE,
+  PUBLISH_LEVEL_USE_CASE,
+  UPDATE_LEVEL_USE_CASE,
+} from '../../ports/in';
 import { LevelDefinitionResponseDto } from './dtos/LevelDefinitionResponseDto';
 import { ListLevelsQueryDto } from './dtos/ListLevelsQueryDto';
+import { PublishLevelDto } from './dtos/PublishLevelDto';
+import { UpdateLevelDto } from './dtos/UpdateLevelDto';
 
 function matchesIfNoneMatch(headerValue: string | undefined, etag: string): boolean {
   if (!headerValue) {
@@ -31,6 +68,10 @@ export class LevelsController {
   constructor(
     @Inject(LIST_LEVELS_USE_CASE)
     private readonly listLevelsUseCase: IListLevelsUseCase,
+    @Inject(PUBLISH_LEVEL_USE_CASE)
+    private readonly publishLevelUseCase: IPublishLevelUseCase,
+    @Inject(UPDATE_LEVEL_USE_CASE)
+    private readonly updateLevelUseCase: IUpdateLevelUseCase,
   ) {}
 
   @Get()
@@ -58,5 +99,61 @@ export class LevelsController {
     }
 
     res.status(HttpStatus.OK).json(result.levels);
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Publish a new level definition at version 1 (ADMIN only)',
+  })
+  @ApiCreatedResponse({ type: LevelDefinitionResponseDto })
+  @ApiBadRequestResponse({ type: ErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ErrorEnvelopeDto })
+  @ApiConflictResponse({ type: ErrorEnvelopeDto })
+  public async publishLevel(
+    @CurrentUser() actor: TokenPayload,
+    @Body() dto: PublishLevelDto,
+  ): Promise<LevelDefinitionResponseDto> {
+    return this.publishLevelUseCase.execute({
+      actorUserId: actor.sub,
+      actorRole: actor.role,
+      gameId: dto.gameId,
+      levelNumber: dto.levelNumber,
+      difficulty: dto.difficulty,
+      config: dto.config,
+    });
+  }
+
+  @Put(':gameId/:levelNumber')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Update an existing level definition and increment version (ADMIN only)',
+  })
+  @ApiOkResponse({ type: LevelDefinitionResponseDto })
+  @ApiBadRequestResponse({ type: ErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({ type: ErrorEnvelopeDto })
+  @ApiForbiddenResponse({ type: ErrorEnvelopeDto })
+  @ApiNotFoundResponse({ type: ErrorEnvelopeDto })
+  public async updateLevel(
+    @CurrentUser() actor: TokenPayload,
+    @Param('gameId') gameId: string,
+    @Param('levelNumber', ParseIntPipe) levelNumber: number,
+    @Body() dto: UpdateLevelDto,
+  ): Promise<LevelDefinitionResponseDto> {
+    return this.updateLevelUseCase.execute({
+      actorUserId: actor.sub,
+      actorRole: actor.role,
+      gameId,
+      levelNumber,
+      difficulty: dto.difficulty,
+      config: dto.config,
+    });
   }
 }

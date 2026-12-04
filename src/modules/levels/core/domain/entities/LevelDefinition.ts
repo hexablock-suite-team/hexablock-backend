@@ -70,6 +70,26 @@ export class LevelDefinition {
     return new LevelDefinition(props);
   }
 
+  public update(
+    params: {
+      readonly difficulty: Difficulty;
+      readonly config: Record<string, unknown>;
+      readonly updatedAt: Date;
+    },
+    variantRegistry: GameVariantRegistry,
+  ): LevelDefinition {
+    const descriptor = variantRegistry.assertSupportsLevels(this.gameId);
+    descriptor.levelConfigValidator?.validate(params.config);
+    return new LevelDefinition({
+      gameId: this.gameId,
+      levelNumber: this.levelNumber,
+      difficulty: params.difficulty,
+      version: this.version.increment(),
+      config: params.config,
+      updatedAt: params.updatedAt,
+    });
+  }
+
   public toSnapshot(): LevelDefinitionSnapshot {
     return {
       gameId: this.gameId.value,

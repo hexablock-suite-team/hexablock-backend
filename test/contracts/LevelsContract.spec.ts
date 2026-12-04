@@ -6,6 +6,7 @@ import * as request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/main';
 import { HexaFitLevelsSeeder } from '../../src/modules/levels/infrastructure/out';
+import { ITokenService, TOKEN_SERVICE_PORT } from '../../src/shared/ports/out';
 import { truncatePublicTables } from '../_support/truncate-tables';
 
 interface LevelsContractFixture {
@@ -21,6 +22,24 @@ interface LevelsContractFixture {
       expectedItemKeys: string[];
       expectedConfigKeys: string[];
       allowedDifficulties: string[];
+    };
+    publishLevel: {
+      method: string;
+      path: string;
+      requiresAdminRole: boolean;
+      createdStatus: number;
+      duplicateStatus: number;
+      forbiddenStatus: number;
+      expectedKeys: string[];
+    };
+    updateLevel: {
+      method: string;
+      pathTemplate: string;
+      requiresAdminRole: boolean;
+      successStatus: number;
+      notFoundStatus: number;
+      forbiddenStatus: number;
+      expectedKeys: string[];
     };
     errorEnvelope: {
       requiredKeys: string[];
@@ -119,5 +138,67 @@ describe('Levels Client-Backend Contract Fixture (RNF-07, PostgreSQL 16)', () =>
       expect(missingGameIdRes.body).not.toHaveProperty(forbidden);
       expect(endlessRes.body).not.toHaveProperty(forbidden);
     }
+  });
+
+  it('should_satisfy_shared_json_contract_for_admin_level_publish_and_update_when_called', async () => {
+    // Given
+    const { publishLevel, updateLevel } = contract.endpoints;
+    const tokenService = app.get<ITokenService>(TOKEN_SERVICE_PORT);
+    const issued = await tokenService.issueAccessToken({
+      sub: '00000000-0000-4000-8000-000000000001',
+      username: 'contract_admin',
+      email: 'contract_admin@example.com',
+      role: 'ADMIN',
+    });
+    const adminToken = issued.accessToken;
+    const config = {
+      figure: {
+        cells: [
+          { q: 0, r: 0 },
+          { q: 1, r: 0 },
+        ],
+      },
+      pieces: [
+        {
+          pieceId: 'p1',
+          cells: [
+            { q: 0, r: 0 },
+            { q: 1, r: 0 },
+          ],
+        },
+      ],
+      parMoves: 1,
+    };
+
+    // When
+    const publishRes = await request(app.getHttpServer())
+      .post(publishLevel.path)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        gameId: 'hexa_fit',
+        levelNumber: 40,
+        difficulty: 'EASY',
+        config,
+      });
+    const updateRes = await request(app.getHttpServer())
+      .put('/api/v1/levels/hexa_fit/40')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        difficulty: 'HARD',
+        config: { ...config, parMoves: 2 },
+      });
+
+    // Then
+    expect(publishRes.status).toBe(publishLevel.createdStatus);
+    for (const key of publishLevel.expectedKeys) {
+      expect(publishRes.body).toHaveProperty(key);
+    }
+    expect(publishRes.body.version).toBe(1);
+
+    expect(updateRes.status).toBe(updateLevel.successStatus);
+    for (const key of updateLevel.expectedKeys) {
+      expect(updateRes.body).toHaveProperty(key);
+    }
+    expect(updateRes.body.version).toBe(2);
   });
 });

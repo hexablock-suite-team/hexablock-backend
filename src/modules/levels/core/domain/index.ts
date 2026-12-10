@@ -1,5 +1,5 @@
 export * from './entities/LevelDefinition';
-export * from './validators/HexaFitLevelValidator';
+export * from './validators/HexaFitLevelConfigParser';
 export * from './validators/VariantLevelValidatorRegistry';
 export * from './value-objects/Coord';
 export * from './value-objects/Difficulty';

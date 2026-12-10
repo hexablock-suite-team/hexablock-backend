@@ -1,9 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { GameId } from '../../../../shared/core/domain';
+import { GameId, GameVariantRegistry, VariantLevelConfig } from '../../../../shared/core/domain';
 import { LevelDefinition } from '../../core/domain';
-import { ILevelRepository } from '../../ports/out';
+import { ILevelRepository, LEVELS_VARIANT_REGISTRY } from '../../ports/out';
 import { LevelMapper } from './LevelMapper';
 import { LevelOrmEntity } from './LevelOrmEntity';
 
@@ -12,29 +12,34 @@ export class PostgresLevelRepository implements ILevelRepository {
   constructor(
     @InjectRepository(LevelOrmEntity)
     private readonly ormRepository: Repository<LevelOrmEntity>,
+    @Inject(LEVELS_VARIANT_REGISTRY)
+    private readonly variantRegistry: GameVariantRegistry,
   ) {}
 
-  public async findByGameIdOrdered(gameId: GameId): Promise<LevelDefinition[]> {
+  public async findByGameIdOrdered(gameId: GameId): Promise<LevelDefinition<VariantLevelConfig>[]> {
     const rows = await this.ormRepository.find({
       where: { gameId: gameId.value },
       order: { levelNumber: 'ASC' },
     });
-    return rows.map((row) => LevelMapper.toDomain(row));
+    return rows.map((row) => LevelMapper.toDomain(row, this.variantRegistry));
   }
 
-  public async findByKey(gameId: GameId, levelNumber: number): Promise<LevelDefinition | null> {
+  public async findByKey(
+    gameId: GameId,
+    levelNumber: number,
+  ): Promise<LevelDefinition<VariantLevelConfig> | null> {
     const row = await this.ormRepository.findOne({
       where: { gameId: gameId.value, levelNumber },
     });
-    return row ? LevelMapper.toDomain(row) : null;
+    return row ? LevelMapper.toDomain(row, this.variantRegistry) : null;
   }
 
-  public async save(level: LevelDefinition): Promise<void> {
-    await this.ormRepository.save(LevelMapper.toPersistence(level));
+  public async save(level: LevelDefinition<VariantLevelConfig>): Promise<void> {
+    await this.ormRepository.save(LevelMapper.toPersistence(level, this.variantRegistry));
   }
 
-  public async saveIfNotExists(level: LevelDefinition): Promise<boolean> {
-    const orm = LevelMapper.toPersistence(level);
+  public async saveIfNotExists(level: LevelDefinition<VariantLevelConfig>): Promise<boolean> {
+    const orm = LevelMapper.toPersistence(level, this.variantRegistry);
     const rows = (await this.ormRepository.query(
       `INSERT INTO "levels" ("game_id", "level_number", "difficulty", "version", "config", "updated_at")
        VALUES ($1, $2, $3, $4, $5::jsonb, $6)

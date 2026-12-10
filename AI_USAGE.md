@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-backend — HexaBlock Suite Backend (NestJS REST API)
 **Course:** Desarrollo de Software NRC 15671
-**Last updated:** 2026-12-09
+**Last updated:** 2026-12-10
 
 ---
 
@@ -12,7 +12,7 @@
 | ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Antigravity | Gemini 4 Argon (High)   | Extract shared project skills/specifications from the client repo and adapt Clean Architecture, ADR, CI, and testing docs for the NestJS backend.                   |
 | Antigravity | Gemini 4 Argon (Medium) | Scaffold the NestJS + TypeScript project under Clean Architecture layers, configure Commitlint/Husky, ESLint/Prettier, Jest/Supertest suites, and verify CI checks. |
-| Antigravity | Gemini 4 Carbon (Medium) | Document ADR-0008 pattern pragmatism, refine testing architecture standards, author PlantUML class/ER/extensibility diagrams, and organize branch commits.          |
+| Antigravity | Gemini 4 Carbon (Medium) | Document ADR-0008 pattern pragmatism, author PlantUML class/ER/extensibility diagrams, refactor level configs to bounded generics (`VariantLevelConfig` / `ILevelConfigParser`), and decouple `GameId` slug validation from `GameVariantRegistry`. |
 
 ---
 
@@ -98,3 +98,19 @@
 **Team modifications:** Requested saving all pending changes on a compliant branch in granular English Conventional Commits ready for GitHub push and merge review.
 
 **Lessons learned:** Invoking the JDK binary directly with headless flags avoids Windows `javapath` sandbox hangs when exporting `.puml` diagrams to `.svg`, keeping editable diagram sources and rendered assets synchronized in version control.
+
+### Entry 005 — Refactor level configuration domain to bounded generics and decouple GameId slug validation
+
+**Task:** Refactor `shared` and `levels` domain models to replace `ILevelConfigValidator` and untyped `Record<string, unknown>` inside `LevelDefinition` with bounded generics (`VariantLevelConfig`, `ILevelConfigParser<TConfig extends VariantLevelConfig>`, `LevelDefinition<TConfig extends VariantLevelConfig>`, `HexaFitLevelConfigParser`), and decouple `GameId` from a closed variant list so `GameId.of(raw)` validates slug syntax (`^[a-z][a-z0-9_]{1,31}$`) while `GameVariantRegistry` acts as the single source of truth for supported variants.
+
+**Session Prompts (paraphrase):** "Read `AGENTS.md` and `docs/TESTING_ARCHITECTURE.md`, then refactor `shared/core/domain` and `levels` to use bounded generics (`VariantLevelConfig`, `ILevelConfigParser<TConfig>`, `LevelDefinition<TConfig>`) and decouple `GameId.of(raw)` slug validation, adapt `LevelMapper`/`PostgresLevelRepository`/use cases without breaking HTTP contracts or DTOs, add a 4th-variant extensibility test with `ILevelConfigParser<FakeSortConfig>` without touching `GameId` or use cases, and verify architecture, lint, typecheck, tests, E2E, and build."
+
+**Result obtained:**
+
+- Added `VariantLevelConfig` and `ILevelConfigParser<TConfig extends VariantLevelConfig>` in `src/shared/core/domain/registry/GameVariantRegistry.ts`, updated `GameVariantDescriptor<TConfig>`, and decoupled `GameId` (`src/shared/core/domain/value-objects/GameId.ts`) to validate slug syntax only, removing `registerSyntheticForTest` from production.
+- Implemented `FitLevelConfig implements VariantLevelConfig` (`kind = 'hexa_fit'`), replaced `HexaFitLevelValidator` with `HexaFitLevelConfigParser`, parameterized `LevelDefinition<TConfig extends VariantLevelConfig>` with `readonly config: TConfig`, and adapted `LevelSnapshotMapper`, `ListLevelsUseCase`, `PublishLevelUseCase`, `UpdateLevelUseCase`, `LevelMapper`, `PostgresLevelRepository`, and `HexaFitLevelsSeeder`.
+- Updated domain, application, and integration tests and added `FakeSortConfig` / `FakeSortLevelConfigParser` extensibility specs in `test/domain/GameVariantRegistry.spec.ts`, `test/domain/LevelDomain.spec.ts`, and `test/application/VariantExtensibility.spec.ts`, passing `check_architecture.py`, `lint`, `typecheck`, `test`, `test:e2e`, and `build`.
+
+**Team modifications:** None.
+
+**Lessons learned:** Separating syntactic identifier validation (`GameId.of`) from capability and parser registration (`GameVariantRegistry` + `ILevelConfigParser<TConfig>`) eliminates test-only production hooks while giving `LevelDefinition<TConfig>` end-to-end compile-time type safety inside the domain.

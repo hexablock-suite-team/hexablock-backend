@@ -1,18 +1,33 @@
 import { UnsupportedGameIdError, UnsupportedVariantOperationError } from '../errors/DomainError';
-import { ActiveGameIdLiteral, GameId } from '../value-objects/GameId';
+import { GameId } from '../value-objects/GameId';
+
+export const ACTIVE_GAME_IDS = ['hexa_lines', 'hexa_fit', 'hexa_merge'] as const;
+
+export type ActiveGameIdLiteral = (typeof ACTIVE_GAME_IDS)[number] | (string & {});
 
 export type GamePlayMode = 'ENDLESS' | 'LEVEL_BASED';
 
-export interface ILevelConfigValidator {
-  validate(config: unknown): void;
+/**
+ * Upper-bound contract for strongly-typed per-variant level configurations (`P0-4`, `P2-3`).
+ */
+export interface VariantLevelConfig {
+  readonly kind: string;
 }
 
-export interface GameVariantDescriptor {
+/**
+ * Bounded-generic parser/serializer port for variant-specific level configurations (`P0-4`, `P2-3`).
+ */
+export interface ILevelConfigParser<TConfig extends VariantLevelConfig = VariantLevelConfig> {
+  parse(raw: unknown): TConfig;
+  toJSON(config: TConfig): Record<string, unknown>;
+}
+
+export interface GameVariantDescriptor<TConfig extends VariantLevelConfig = VariantLevelConfig> {
   readonly gameId: GameId;
   readonly mode: GamePlayMode;
   readonly supportsLevels: boolean;
   readonly supportsPerLevelLeaderboard: boolean;
-  readonly levelConfigValidator?: ILevelConfigValidator;
+  readonly levelConfigParser?: ILevelConfigParser<TConfig>;
 }
 
 const DEFAULT_DESCRIPTORS: readonly GameVariantDescriptor[] = [
@@ -38,14 +53,16 @@ const DEFAULT_DESCRIPTORS: readonly GameVariantDescriptor[] = [
 
 /**
  * Pure-domain Strategy & Policy Registry for active GameVariants (`ADR-0003`, `ADR-0005`).
- * Encapsulates variant capabilities (`ENDLESS` vs `LEVEL_BASED`) so core use cases and
- * controllers remain variant-agnostic.
+ * Acts as the single source of truth for supported variants and their capabilities.
  */
 export class GameVariantRegistry {
-  private readonly descriptorsByGameId: ReadonlyMap<ActiveGameIdLiteral, GameVariantDescriptor>;
+  private readonly descriptorsByGameId: ReadonlyMap<
+    string,
+    GameVariantDescriptor<VariantLevelConfig>
+  >;
 
-  private constructor(descriptors: readonly GameVariantDescriptor[]) {
-    const map = new Map<ActiveGameIdLiteral, GameVariantDescriptor>();
+  private constructor(descriptors: readonly GameVariantDescriptor<VariantLevelConfig>[]) {
+    const map = new Map<string, GameVariantDescriptor<VariantLevelConfig>>();
     for (const descriptor of descriptors) {
       map.set(descriptor.gameId.value, Object.freeze({ ...descriptor }));
     }
@@ -57,13 +74,22 @@ export class GameVariantRegistry {
     return new GameVariantRegistry(DEFAULT_DESCRIPTORS);
   }
 
-  public withVariant(descriptor: GameVariantDescriptor): GameVariantRegistry {
+  public withVariant<TConfig extends VariantLevelConfig = VariantLevelConfig>(
+    descriptor: GameVariantDescriptor<TConfig>,
+  ): GameVariantRegistry {
     const updated = new Map(this.descriptorsByGameId);
-    updated.set(descriptor.gameId.value, Object.freeze({ ...descriptor }));
+    updated.set(
+      descriptor.gameId.value,
+      Object.freeze({ ...descriptor }) as GameVariantDescriptor<VariantLevelConfig>,
+    );
     return new GameVariantRegistry(Array.from(updated.values()));
   }
 
-  public getDescriptor(gameId: GameId): GameVariantDescriptor {
+  public isSupported(gameId: GameId): boolean {
+    return this.descriptorsByGameId.has(gameId.value);
+  }
+
+  public getDescriptor(gameId: GameId): GameVariantDescriptor<VariantLevelConfig> {
     const descriptor = this.descriptorsByGameId.get(gameId.value);
     if (!descriptor) {
       throw new UnsupportedGameIdError(gameId.value);
@@ -79,7 +105,7 @@ export class GameVariantRegistry {
     return this.getDescriptor(gameId).mode === 'ENDLESS';
   }
 
-  public assertSupportsLevels(gameId: GameId): GameVariantDescriptor {
+  public assertSupportsLevels(gameId: GameId): GameVariantDescriptor<VariantLevelConfig> {
     const descriptor = this.getDescriptor(gameId);
     if (!descriptor.supportsLevels) {
       throw new UnsupportedVariantOperationError(
@@ -89,7 +115,17 @@ export class GameVariantRegistry {
     return descriptor;
   }
 
-  public listDescriptors(): readonly GameVariantDescriptor[] {
+  public getRequiredLevelConfigParser(gameId: GameId): ILevelConfigParser<VariantLevelConfig> {
+    const descriptor = this.assertSupportsLevels(gameId);
+    if (!descriptor.levelConfigParser) {
+      throw new UnsupportedVariantOperationError(
+        `Variant '${gameId.value}' has no registered levelConfigParser.`,
+      );
+    }
+    return descriptor.levelConfigParser;
+  }
+
+  public listDescriptors(): readonly GameVariantDescriptor<VariantLevelConfig>[] {
     return Array.from(this.descriptorsByGameId.values());
   }
 

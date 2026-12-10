@@ -83,7 +83,7 @@ package "Variantes Activas ENDLESS (Extensiones Registradas)" as EndlessVariants
       +mode = "ENDLESS"
       +supportsLevels = false
       +supportsPerLevelLeaderboard = false
-      +levelConfigValidator = undefined
+      +levelConfigParser = undefined
     }
   }
 
@@ -93,7 +93,7 @@ package "Variantes Activas ENDLESS (Extensiones Registradas)" as EndlessVariants
       +mode = "ENDLESS"
       +supportsLevels = false
       +supportsPerLevelLeaderboard = false
-      +levelConfigValidator = undefined
+      +levelConfigParser = undefined
     }
   }
 
@@ -125,39 +125,46 @@ package "NÚCLEO GENÉRICO AGNOSTIC-BY-gameId (Cerrado a Modificación — OCP)"
       {static} +HEXA_LINES: GameId
       {static} +HEXA_FIT: GameId
       {static} +HEXA_MERGE: GameId
-      +value: ActiveGameIdLiteral
+      +value: string (slug ^[a-z][a-z0-9_]+$, 2..32 chars)
+      {static} +isValidSlug(raw: string): boolean
       {static} +of(raw: string): GameId
-      {static} +isSupported(raw: string): boolean
-      {static} +supportedValues(): readonly ActiveGameIdLiteral[]
     }
 
-    interface GameVariantDescriptor <<ExtensionContract>> {
+    interface VariantLevelConfig <<ExtensionContract>> {
+      +kind: string
+    }
+
+    interface "ILevelConfigParser<TConfig extends VariantLevelConfig>" as ILevelConfigParser <<ExtensionContract>> {
+      +parse(raw: unknown): TConfig
+      +toJSON(config: TConfig): Record<string, unknown>
+    }
+
+    interface "GameVariantDescriptor<TConfig extends VariantLevelConfig>" as GameVariantDescriptor <<ExtensionContract>> {
       +gameId: GameId
       +mode: GamePlayMode ('ENDLESS' | 'LEVEL_BASED')
       +supportsLevels: boolean
       +supportsPerLevelLeaderboard: boolean
-      +levelConfigValidator?: ILevelConfigValidator
-    }
-
-    interface ILevelConfigValidator <<ExtensionContract>> {
-      +validate(config: unknown): void
+      +levelConfigParser?: ILevelConfigParser<TConfig>
     }
 
     class GameVariantRegistry <<CoreRegistry>> {
-      -descriptorsByGameId: ReadonlyMap<ActiveGameIdLiteral, GameVariantDescriptor>
+      -descriptorsByGameId: ReadonlyMap<string, GameVariantDescriptor<VariantLevelConfig>>
       {static} +createDefault(): GameVariantRegistry
-      +withVariant(descriptor: GameVariantDescriptor): GameVariantRegistry
-      +getDescriptor(gameId: GameId): GameVariantDescriptor
+      +withVariant<TConfig extends VariantLevelConfig>(descriptor: GameVariantDescriptor<TConfig>): GameVariantRegistry
+      +isSupported(gameId: GameId): boolean
+      +getDescriptor(gameId: GameId): GameVariantDescriptor<VariantLevelConfig>
       +isLevelBased(gameId: GameId): boolean
       +isEndless(gameId: GameId): boolean
-      +assertSupportsLevels(gameId: GameId): GameVariantDescriptor
-      +listDescriptors(): readonly GameVariantDescriptor[]
+      +assertSupportsLevels(gameId: GameId): GameVariantDescriptor<VariantLevelConfig>
+      +getRequiredLevelConfigParser(gameId: GameId): ILevelConfigParser<VariantLevelConfig>
+      +listDescriptors(): readonly GameVariantDescriptor<VariantLevelConfig>[]
       +supportedGameIds(): readonly GameId[]
     }
 
     GameVariantRegistry *-- "1..*" GameVariantDescriptor : descriptorsByGameId
     GameVariantDescriptor --> "1" GameId : gameId
-    GameVariantDescriptor o--> "0..1" ILevelConfigValidator : levelConfigValidator
+    GameVariantDescriptor o--> "0..1" ILevelConfigParser : levelConfigParser
+    ILevelConfigParser ..> VariantLevelConfig : cota superior TConfig
   }
 
   ' --- 2. Controladores, Cadena AOP, Casos de Uso y Agregados Genéricos ---
@@ -229,14 +236,14 @@ package "NÚCLEO GENÉRICO AGNOSTIC-BY-gameId (Cerrado a Modificación — OCP)"
       +merge(incoming: IncomingProgressSync, descriptor: GameVariantDescriptor, now: Date): PlayerProgress
     }
 
-    class LevelDefinition <<CoreDomain>> {
+    class "LevelDefinition<TConfig extends VariantLevelConfig>" as LevelDefinition <<CoreDomain>> {
       +gameId: GameId
       +levelNumber: number
       +difficulty: Difficulty
       +version: LevelVersion
-      +config: Record<string, unknown>
-      {static} +create(props: LevelDefinitionProps, variantRegistry: GameVariantRegistry): LevelDefinition
-      +update(params, variantRegistry: GameVariantRegistry): LevelDefinition
+      +config: TConfig
+      {static} +create<TConfig extends VariantLevelConfig>(props: LevelDefinitionProps<TConfig>, variantRegistry: GameVariantRegistry): LevelDefinition<TConfig>
+      +update(params, variantRegistry: GameVariantRegistry): LevelDefinition<TConfig>
     }
 
     GenericControllers --> AopChain : invoca Driving Port
@@ -256,9 +263,9 @@ package "NÚCLEO GENÉRICO AGNOSTIC-BY-gameId (Cerrado a Modificación — OCP)"
     UpdateLevelUseCase ..|> IUseCase
 
     SyncProgressUseCase --> PlayerProgress : merge monotónico (BR-G3)
-    PublishLevelUseCase --> LevelDefinition : create()
-    UpdateLevelUseCase --> LevelDefinition : update()
-    ListLevelsUseCase --> LevelDefinition : toSnapshot()
+    PublishLevelUseCase --> LevelDefinition : parser.parse() + create()
+    UpdateLevelUseCase --> LevelDefinition : parser.parse() + update()
+    ListLevelsUseCase --> LevelDefinition : toLevelDefinitionSnapshot()
   }
 
   ' --- 3. Persistencia Genérica en PostgreSQL 16 ---
@@ -305,17 +312,18 @@ package "NÚCLEO GENÉRICO AGNOSTIC-BY-gameId (Cerrado a Modificación — OCP)"
   SyncProgressUseCase --> GameVariantRegistry : getDescriptor(gameId)
   GetPlayerProgressUseCase --> GameVariantRegistry : getDescriptor() / zeroSnapshots
   GetLeaderboardUseCase --> GameVariantRegistry : supportsPerLevelLeaderboard
-  ListLevelsUseCase --> GameVariantRegistry : assertSupportsLevels(gameId)
-  PublishLevelUseCase --> GameVariantRegistry : assertSupportsLevels(gameId)
-  UpdateLevelUseCase --> GameVariantRegistry : assertSupportsLevels(gameId)
+  ListLevelsUseCase --> GameVariantRegistry : getRequiredLevelConfigParser(gameId)
+  PublishLevelUseCase --> GameVariantRegistry : getRequiredLevelConfigParser(gameId)
+  UpdateLevelUseCase --> GameVariantRegistry : getRequiredLevelConfigParser(gameId)
 
   PlayerProgress ..> GameVariantDescriptor : ENDLESS vs LEVEL_BASED
-  LevelDefinition ..> ILevelConfigValidator : validate(config)
+  LevelDefinition *-- VariantLevelConfig : config: TConfig
+  PublishLevelUseCase ..> ILevelConfigParser : parse() / toJSON()
 
   PlayerProgress --> TablePlayerProgress : PostgresPlayerProgressRepository\n(SELECT ... FOR UPDATE)
   GetLeaderboardUseCase --> TablePlayerProgress : PostgresLeaderboardQueryAdapter
   GetLeaderboardUseCase --> TablePlayerLevelRecords : ranking por nivel
-  LevelDefinition --> TableLevels : PostgresLevelRepository\n(config jsonb)
+  LevelDefinition --> TableLevels : PostgresLevelRepository + LevelMapper\n(parser.parse / toJSON <-> config jsonb)
 }
 
 ' ============================================================================
@@ -325,19 +333,21 @@ package "Extensiones LEVEL_BASED (Variante Activa + 4.ª Variante Futura)" as Le
 
   ' --- Variante Activa 3: hexa_fit ---
   package "Variante 3 (Activa): hexa_fit (LEVEL_BASED)" as HexaFitPkg <<ActiveGroup>> {
-    class "fitDescriptor : GameVariantDescriptor\n(createLevelsVariantRegistry)" as HexaFitDescriptor <<ActiveVariant>> {
+    class "fitDescriptor : GameVariantDescriptor<FitLevelConfig>\n(createLevelsVariantRegistry)" as HexaFitDescriptor <<ActiveVariant>> {
       +gameId = GameId.HEXA_FIT ("hexa_fit")
       +mode = "LEVEL_BASED"
       +supportsLevels = true
       +supportsPerLevelLeaderboard = true
-      +levelConfigValidator = new HexaFitLevelValidator()
+      +levelConfigParser = new HexaFitLevelConfigParser()
     }
 
-    class HexaFitLevelValidator <<ActiveVariant>> {
-      +validate(config: unknown): void
+    class HexaFitLevelConfigParser <<ActiveVariant>> {
+      +parse(raw: unknown): FitLevelConfig
+      +toJSON(config: FitLevelConfig): Record<string, unknown>
     }
 
     class FitLevelConfig <<ActiveVariant>> {
+      +kind = "hexa_fit"
       +figure: FitFigure (readonly Coord[])
       +pieces: readonly FitPiece[]
       +parMoves?: number
@@ -355,42 +365,44 @@ package "Extensiones LEVEL_BASED (Variante Activa + 4.ª Variante Futura)" as Le
       +seed(): Promise<void>
     }
 
-    HexaFitDescriptor --> HexaFitLevelValidator : levelConfigValidator
-    HexaFitLevelValidator --> FitLevelConfig : FitLevelConfig.fromRaw(config)
+    HexaFitDescriptor --> HexaFitLevelConfigParser : levelConfigParser
+    HexaFitLevelConfigParser --> FitLevelConfig : parse() -> FitLevelConfig\ntoJSON() -> Record<string, unknown>
     FitLevelConfig *-- "1..*" Coord : axial (q, r) únicos\nsum(pieces) === figure
   }
 
   ' --- 4.ª Variante Futura: hexa_sort (Bordes y Flechas Punteadas) ---
   package "4.ª Variante Futura (Ejemplo OCP): hexa_sort" as HexaSortPkg <<FutureGroup>> {
-    class "sortDescriptor : GameVariantDescriptor" as HexaSortDescriptor <<FutureExtension>> #FFF7ED;line:EA580C;line.dashed {
-      +gameId = "hexa_sort" (ACTIVE_GAME_IDS)
+    class "sortDescriptor : GameVariantDescriptor<SortLevelConfig>" as HexaSortDescriptor <<FutureExtension>> #FFF7ED;line:EA580C;line.dashed {
+      +gameId = GameId.of("hexa_sort")
       +mode = "LEVEL_BASED"
       +supportsLevels = true
       +supportsPerLevelLeaderboard = true
-      +levelConfigValidator = new HexaSortLevelValidator()
+      +levelConfigParser = new HexaSortLevelConfigParser()
     }
 
-    class HexaSortLevelValidator <<FutureExtension>> #FFF7ED;line:EA580C;line.dashed {
-      +validate(config: unknown): void
+    class HexaSortLevelConfigParser <<FutureExtension>> #FFF7ED;line:EA580C;line.dashed {
+      +parse(raw: unknown): SortLevelConfig
+      +toJSON(config: SortLevelConfig): Record<string, unknown>
     }
 
     class SortLevelConfig <<FutureExtension>> #FFF7ED;line:EA580C;line.dashed {
+      +kind = "hexa_sort"
       {static} +fromRaw(raw: unknown): SortLevelConfig
     }
 
     note bottom of SortLevelConfig
-      **Únicos aportes para agregar `hexa_sort` (OCP):**
-      1. Registrar `'hexa_sort'` en `GameId` y su
-         `GameVariantDescriptor` en `GameVariantRegistry`.
-      2. Implementar `HexaSortLevelValidator` (`ILevelConfigValidator`)
-         + su VO `SortLevelConfig`.
+      **Únicos aportes para agregar una 4.ª variante (OCP, P0-4, P1-4, P2-3):**
+      1. Registrar su `GameVariantDescriptor<SortLevelConfig>` en
+         `GameVariantRegistry` (**0 cambios en `GameId`**: `GameId.of` valida solo el slug).
+      2. Implementar `SortLevelConfig` (`VariantLevelConfig`) +
+         `HexaSortLevelConfigParser` (`ILevelConfigParser<SortLevelConfig>`).
       3. Sembrar o publicar sus niveles vía `POST /api/v1/levels`
          en `levels.config (jsonb)`.
-      **0 cambios en casos de uso, controladores ni esquema SQL.**
+      **0 cambios en `GameId`, `LevelDefinition`, casos de uso, controladores ni esquema SQL.**
     end note
 
-    HexaSortDescriptor -[#EA580C,dashed]-> HexaSortLevelValidator : levelConfigValidator
-    HexaSortLevelValidator -[#EA580C,dashed]-> SortLevelConfig : SortLevelConfig.fromRaw(config)
+    HexaSortDescriptor -[#EA580C,dashed]-> HexaSortLevelConfigParser : levelConfigParser
+    HexaSortLevelConfigParser -[#EA580C,dashed]-> SortLevelConfig : parse() / toJSON()
   }
 }
 
@@ -407,13 +419,15 @@ HexaLinesDescriptor -[#059669,bold]-> GameVariantRegistry : createDefault()\nreg
 HexaMergeDescriptor -[#059669,bold]-> GameVariantRegistry : createDefault()\nregistra descriptor
 
 ' Variante activa LEVEL_BASED hexa_fit (centro <- derecha)
-GameVariantRegistry <-[#059669,bold]- HexaFitDescriptor : withVariant() en\ncreateLevelsVariantRegistry()
-ILevelConfigValidator <|.[#059669,bold]. HexaFitLevelValidator : implementa Strategy
+GameVariantRegistry <-[#059669,bold]- HexaFitDescriptor : withVariant<FitLevelConfig>() en\ncreateLevelsVariantRegistry()
+ILevelConfigParser <|.[#059669,bold]. HexaFitLevelConfigParser : implementa ILevelConfigParser<FitLevelConfig>
+VariantLevelConfig <|.[#059669,bold]. FitLevelConfig : implementa VariantLevelConfig
 TableLevels <-[#059669,bold]- HexaFitLevelsSeeder : saveIfNotExists()\n>= 15 niveles en config jsonb
 
 ' 4.ª Variante futura hexa_sort (bordes y flechas punteadas -> centro)
-GameVariantRegistry <-[#EA580C,dashed,thickness=2]- HexaSortDescriptor : [1] withVariant(sortDescriptor)\n(sin modificar núcleo)
-ILevelConfigValidator <|.[#EA580C,dashed,thickness=2]. HexaSortLevelValidator : [2] implementa ILevelConfigValidator
+GameVariantRegistry <-[#EA580C,dashed,thickness=2]- HexaSortDescriptor : [1] withVariant<SortLevelConfig>(sortDescriptor)\n(sin tocar GameId ni núcleo)
+ILevelConfigParser <|.[#EA580C,dashed,thickness=2]. HexaSortLevelConfigParser : [2] implementa ILevelConfigParser<SortLevelConfig>
+VariantLevelConfig <|.[#EA580C,dashed,thickness=2]. SortLevelConfig : implementa VariantLevelConfig
 GenericControllers <-[#EA580C,dashed,thickness=2]- HexaSortDescriptor : [3] POST /api/v1/levels\npersiste en levels.config (jsonb)
 
 @enduml

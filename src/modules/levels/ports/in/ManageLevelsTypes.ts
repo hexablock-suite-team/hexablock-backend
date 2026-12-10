@@ -1,4 +1,13 @@
-import { UserRoleLiteral } from '../../../../shared/core/domain';
+import { ActiveGameIdLiteral, UserRoleLiteral } from '../../../../shared/core/domain';
+import { DifficultyLiteral } from '../../core/domain';
+
+export interface LevelDefinitionSnapshot {
+  readonly gameId: ActiveGameIdLiteral;
+  readonly levelNumber: number;
+  readonly difficulty: DifficultyLiteral;
+  readonly version: number;
+  readonly config: Record<string, unknown>;
+}
 
 export interface PublishLevelCommand {
   readonly actorUserId: string;

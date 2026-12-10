@@ -72,8 +72,8 @@
   <text x="560" y="448" text-anchor="middle" font-size="11" fill="#1e293b">User, Email, Username</text>
   <text x="560" y="472" text-anchor="middle" font-size="11" fill="#1e293b">PlayerProgress, LevelRecord</text>
   <text x="560" y="496" text-anchor="middle" font-size="11" fill="#1e293b">LeaderboardEntry, TieBreaker</text>
-  <text x="560" y="520" text-anchor="middle" font-size="11" fill="#1e293b">LevelDefinition, Coord</text>
-  <text x="560" y="544" text-anchor="middle" font-size="11" fill="#1e293b">HexaFitLevelValidator</text>
+  <text x="560" y="520" text-anchor="middle" font-size="11" fill="#1e293b">LevelDefinition&lt;TConfig&gt;, Coord</text>
+  <text x="560" y="544" text-anchor="middle" font-size="11" fill="#1e293b">HexaFitLevelConfigParser</text>
 
   <!-- Zone 2b: Ports OUT -->
   <rect x="702" y="60" width="170" height="520" rx="10" fill="#fff4e5" stroke="#f59e0b" stroke-width="1.5"/>

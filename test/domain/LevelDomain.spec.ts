@@ -3,19 +3,62 @@ import {
   createLevelsVariantRegistry,
   Difficulty,
   FitLevelConfig,
-  HexaFitLevelValidator,
+  HexaFitLevelConfigParser,
   LevelDefinition,
   LevelVersion,
 } from '../../src/modules/levels/core/domain';
 import {
   GameId,
+  GameVariantRegistry,
+  ILevelConfigParser,
   InvalidLevelAreaError,
   InvalidLevelConfigError,
   UnsupportedVariantOperationError,
+  VariantLevelConfig,
 } from '../../src/shared/core/domain';
+
+interface FakeSortConfig extends VariantLevelConfig {
+  readonly kind: 'fake_sort';
+  readonly tubeCount: number;
+  readonly maxDepth: number;
+}
+
+class FakeSortLevelConfigParser implements ILevelConfigParser<FakeSortConfig> {
+  public parse(raw: unknown): FakeSortConfig {
+    if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+      throw new InvalidLevelConfigError('FakeSort config must be an object.');
+    }
+    const candidate = raw as { tubeCount?: unknown; maxDepth?: unknown };
+    if (
+      typeof candidate.tubeCount !== 'number' ||
+      !Number.isInteger(candidate.tubeCount) ||
+      candidate.tubeCount < 2 ||
+      typeof candidate.maxDepth !== 'number' ||
+      !Number.isInteger(candidate.maxDepth) ||
+      candidate.maxDepth < 1
+    ) {
+      throw new InvalidLevelConfigError(
+        'FakeSort config requires tubeCount >= 2 and maxDepth >= 1.',
+      );
+    }
+    return Object.freeze({
+      kind: 'fake_sort' as const,
+      tubeCount: candidate.tubeCount,
+      maxDepth: candidate.maxDepth,
+    });
+  }
+
+  public toJSON(config: FakeSortConfig): Record<string, unknown> {
+    return {
+      tubeCount: config.tubeCount,
+      maxDepth: config.maxDepth,
+    };
+  }
+}
 
 describe('Levels Pure Domain (UC-019)', () => {
   const FIXED_DATE = new Date('2026-12-04T12:00:00.000Z');
+  const fitParser = new HexaFitLevelConfigParser();
 
   function validFitConfig() {
     return {
@@ -111,37 +154,37 @@ describe('Levels Pure Domain (UC-019)', () => {
     expect(() => LevelVersion.of(1.5)).toThrow(InvalidLevelConfigError);
   });
 
-  it('should_validate_hexa_fit_config_when_area_matches_and_coords_are_unique', () => {
+  it('should_parse_and_serialize_hexa_fit_config_when_area_matches_and_coords_are_unique', () => {
     // Given
-    const validator = new HexaFitLevelValidator();
     const raw = validFitConfig();
 
     // When
-    const parsed = FitLevelConfig.fromRaw(raw);
+    const parsed = fitParser.parse(raw);
+    const serialized = fitParser.toJSON(parsed);
 
     // Then
-    expect(() => validator.validate(raw)).not.toThrow();
+    expect(parsed).toBeInstanceOf(FitLevelConfig);
+    expect(parsed.kind).toBe('hexa_fit');
     expect(parsed.figure.cells).toHaveLength(3);
     expect(parsed.pieces).toHaveLength(2);
     expect(parsed.parMoves).toBe(2);
+    expect(serialized).toEqual(raw);
   });
 
   it('should_throw_invalid_level_area_error_when_piece_cell_sum_differs_from_figure_cells', () => {
     // Given
-    const validator = new HexaFitLevelValidator();
     const raw = validFitConfig();
     raw.pieces[1].cells.push({ q: 1, r: 1 });
 
     // When
-    const validate = () => validator.validate(raw);
+    const parseInvalidArea = () => fitParser.parse(raw);
 
     // Then
-    expect(validate).toThrow(InvalidLevelAreaError);
+    expect(parseInvalidArea).toThrow(InvalidLevelAreaError);
   });
 
   it('should_throw_invalid_level_config_error_when_figure_or_piece_contains_duplicate_coords', () => {
     // Given
-    const validator = new HexaFitLevelValidator();
     const duplicateInFigure = {
       figure: {
         cells: [
@@ -178,17 +221,16 @@ describe('Levels Pure Domain (UC-019)', () => {
     };
 
     // When
-    const validateFigureDup = () => validator.validate(duplicateInFigure);
-    const validatePieceDup = () => validator.validate(duplicateInPiece);
+    const parseFigureDup = () => fitParser.parse(duplicateInFigure);
+    const parsePieceDup = () => fitParser.parse(duplicateInPiece);
 
     // Then
-    expect(validateFigureDup).toThrow(InvalidLevelConfigError);
-    expect(validatePieceDup).toThrow(InvalidLevelConfigError);
+    expect(parseFigureDup).toThrow(InvalidLevelConfigError);
+    expect(parsePieceDup).toThrow(InvalidLevelConfigError);
   });
 
   it('should_throw_invalid_level_config_error_when_figure_or_pieces_are_empty_or_malformed', () => {
     // Given
-    const validator = new HexaFitLevelValidator();
     const malformedConfigs: unknown[] = [
       null,
       { figure: { cells: [] }, pieces: [] },
@@ -203,7 +245,7 @@ describe('Levels Pure Domain (UC-019)', () => {
     ];
 
     // When
-    const attempts = malformedConfigs.map((cfg) => () => validator.validate(cfg));
+    const attempts = malformedConfigs.map((cfg) => () => fitParser.parse(cfg));
 
     // Then
     for (const attempt of attempts) {
@@ -211,18 +253,19 @@ describe('Levels Pure Domain (UC-019)', () => {
     }
   });
 
-  it('should_create_level_definition_and_reject_endless_variants_when_using_variant_registry', () => {
+  it('should_create_bounded_generic_level_definition_and_reject_endless_variants_when_using_registry', () => {
     // Given
     const registry = createLevelsVariantRegistry();
+    const parsedConfig = fitParser.parse(validFitConfig());
 
     // When
-    const level = LevelDefinition.create(
+    const level: LevelDefinition<FitLevelConfig> = LevelDefinition.create(
       {
         gameId: GameId.HEXA_FIT,
         levelNumber: 1,
         difficulty: Difficulty.of('EASY'),
         version: LevelVersion.initial(),
-        config: validFitConfig(),
+        config: parsedConfig,
         updatedAt: FIXED_DATE,
       },
       registry,
@@ -233,6 +276,8 @@ describe('Levels Pure Domain (UC-019)', () => {
     expect(level.levelNumber).toBe(1);
     expect(level.difficulty.value).toBe('EASY');
     expect(level.version.value).toBe(1);
+    expect(level.config.kind).toBe('hexa_fit');
+    expect(level.config.parMoves).toBe(2);
     expect(() =>
       LevelDefinition.create(
         {
@@ -240,7 +285,7 @@ describe('Levels Pure Domain (UC-019)', () => {
           levelNumber: 1,
           difficulty: Difficulty.of('EASY'),
           version: LevelVersion.initial(),
-          config: validFitConfig(),
+          config: parsedConfig,
           updatedAt: FIXED_DATE,
         },
         registry,
@@ -253,7 +298,7 @@ describe('Levels Pure Domain (UC-019)', () => {
           levelNumber: 0,
           difficulty: Difficulty.of('EASY'),
           version: LevelVersion.initial(),
-          config: validFitConfig(),
+          config: parsedConfig,
           updatedAt: FIXED_DATE,
         },
         registry,
@@ -261,7 +306,7 @@ describe('Levels Pure Domain (UC-019)', () => {
     ).toThrow(InvalidLevelConfigError);
   });
 
-  it('should_increment_version_and_preserve_immutability_when_updating_level_definition', () => {
+  it('should_increment_version_and_preserve_typed_config_immutability_when_updating_level_definition', () => {
     // Given
     const registry = createLevelsVariantRegistry();
     const initial = LevelDefinition.create(
@@ -270,15 +315,15 @@ describe('Levels Pure Domain (UC-019)', () => {
         levelNumber: 4,
         difficulty: Difficulty.of('EASY'),
         version: LevelVersion.initial(),
-        config: validFitConfig(),
+        config: fitParser.parse(validFitConfig()),
         updatedAt: FIXED_DATE,
       },
       registry,
     );
-    const updatedConfig = {
+    const updatedConfig = fitParser.parse({
       ...validFitConfig(),
       parMoves: 3,
-    };
+    });
     const nextDate = new Date('2026-12-04T15:00:00.000Z');
 
     // When
@@ -295,8 +340,44 @@ describe('Levels Pure Domain (UC-019)', () => {
     expect(updated.version.value).toBe(2);
     expect(updated.difficulty.value).toBe('HARD');
     expect(updated.config).toEqual(updatedConfig);
+    expect(updated.config.parMoves).toBe(3);
     expect(updated.updatedAt).toEqual(nextDate);
     expect(initial.version.value).toBe(1);
     expect(initial.difficulty.value).toBe('EASY');
+    expect(initial.config.parMoves).toBe(2);
+  });
+
+  it('should_type_level_definition_with_custom_config_when_fourth_variant_parser_is_registered', () => {
+    // Given
+    const fakeSortId = GameId.of('fake_sort');
+    const fakeSortParser = new FakeSortLevelConfigParser();
+    const registry = GameVariantRegistry.createDefault().withVariant<FakeSortConfig>({
+      gameId: fakeSortId,
+      mode: 'LEVEL_BASED',
+      supportsLevels: true,
+      supportsPerLevelLeaderboard: true,
+      levelConfigParser: fakeSortParser,
+    });
+
+    // When
+    const parsedConfig = fakeSortParser.parse({ tubeCount: 6, maxDepth: 4 });
+    const level: LevelDefinition<FakeSortConfig> = LevelDefinition.create(
+      {
+        gameId: fakeSortId,
+        levelNumber: 1,
+        difficulty: Difficulty.MEDIUM,
+        version: LevelVersion.initial(),
+        config: parsedConfig,
+        updatedAt: FIXED_DATE,
+      },
+      registry,
+    );
+
+    // Then
+    expect(level.gameId.value).toBe('fake_sort');
+    expect(level.config.kind).toBe('fake_sort');
+    expect(level.config.tubeCount).toBe(6);
+    expect(level.config.maxDepth).toBe(4);
+    expect(fakeSortParser.toJSON(level.config)).toEqual({ tubeCount: 6, maxDepth: 4 });
   });
 });

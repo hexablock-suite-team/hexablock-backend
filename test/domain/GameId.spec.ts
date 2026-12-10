@@ -1,31 +1,43 @@
 import { GameId, UnsupportedGameIdError } from '../../src/shared/core/domain';
 
 describe('GameId', () => {
-  it('should_create_canonical_game_id_when_supported_variant_is_provided', () => {
+  it('should_create_canonical_game_id_when_valid_slug_is_provided', () => {
     // Given
-    const rawVariants = ['hexa_lines', 'hexa_fit', 'hexa_merge'];
+    const rawSlugs = ['hexa_lines', 'hexa_fit', 'hexa_merge', 'fake_sort', 'hexa_custom_v2'];
 
     // When
-    const created = rawVariants.map((raw) => GameId.of(raw));
+    const created = rawSlugs.map((raw) => GameId.of(raw));
 
     // Then
-    expect(created.map((id) => id.value)).toEqual(['hexa_lines', 'hexa_fit', 'hexa_merge']);
-    expect(GameId.isSupported('hexa_fit')).toBe(true);
+    expect(created.map((id) => id.value)).toEqual(rawSlugs);
+    expect(GameId.isValidSlug('hexa_fit')).toBe(true);
+    expect(GameId.isValidSlug('fake_sort')).toBe(true);
   });
 
-  it('should_reject_game_id_when_variant_is_unsupported_or_empty', () => {
+  it('should_reject_game_id_when_slug_format_is_invalid_or_empty', () => {
     // Given
-    const unsupportedVariant = 'hexa_sort';
+    const invalidSlugs = [
+      '',
+      '   ',
+      'a',
+      'a'.repeat(33),
+      '1hexa',
+      '_hexa',
+      'Hexa_Fit',
+      'hexa-fit',
+      'hexa sort',
+    ];
 
     // When
-    const createUnsupported = () => GameId.of(unsupportedVariant);
-    const createEmpty = () => GameId.of('');
-    const supported = GameId.isSupported(unsupportedVariant);
+    const attempts = invalidSlugs.map((raw) => () => GameId.of(raw));
 
     // Then
-    expect(createUnsupported).toThrow(UnsupportedGameIdError);
-    expect(createEmpty).toThrow(UnsupportedGameIdError);
-    expect(supported).toBe(false);
+    for (const attempt of attempts) {
+      expect(attempt).toThrow(UnsupportedGameIdError);
+    }
+    for (const raw of invalidSlugs) {
+      expect(GameId.isValidSlug(raw)).toBe(false);
+    }
   });
 
   it('should_consider_game_ids_equal_when_values_match', () => {

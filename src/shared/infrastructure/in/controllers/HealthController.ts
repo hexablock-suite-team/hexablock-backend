@@ -1,6 +1,6 @@
 import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { GameId } from '../../../core/domain';
+import { GameVariantRegistry } from '../../../core/domain';
 import { CLOCK_PORT, IClock } from '../../../ports/out';
 
 export interface HealthStatusResponseDto {
@@ -13,6 +13,8 @@ export interface HealthStatusResponseDto {
 @ApiTags('health')
 @Controller('health')
 export class HealthController {
+  private readonly variantRegistry = GameVariantRegistry.createDefault();
+
   constructor(@Inject(CLOCK_PORT) private readonly clock: IClock) {}
 
   @Get()
@@ -22,7 +24,7 @@ export class HealthController {
     return {
       status: 'ok',
       service: 'hexablock-backend',
-      supportedVariants: GameId.supportedValues(),
+      supportedVariants: this.variantRegistry.supportedGameIds().map((id) => id.value),
       timestamp: this.clock.now().toISOString(),
     };
   }

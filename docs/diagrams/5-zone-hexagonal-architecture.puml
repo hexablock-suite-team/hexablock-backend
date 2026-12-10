@@ -32,10 +32,10 @@ package "Zone 3: Core Application (Use Cases & AOP)" #E8F8F0 {
 
 package "Zone 1: Core Domain (Pure TypeScript)" #FDECEC {
   [GameId / UserId / UserRole / DomainError]
-  [GameVariantRegistry]
+  [GameVariantRegistry / ILevelConfigParser<TConfig>]
   [User / Email / Username]
   [PlayerProgress / LevelRecord / LeaderboardEntry]
-  [LevelDefinition / HexaFitLevelValidator]
+  [LevelDefinition<TConfig> / HexaFitLevelConfigParser]
 }
 
 package "Zone 2b: Ports OUT (Driven Ports)" #FFF4E5 {
@@ -66,7 +66,7 @@ package "Zone 5: Infrastructure OUT (Driven Adapters - PG16)" #F3E8FA {
 
 [RegisterUserUseCase / LoginUserUseCase / LogoutUserUseCase] --> [User / Email / Username]
 [SyncProgressUseCase / GetPlayerProgressUseCase / GetLeaderboardUseCase] --> [PlayerProgress / LevelRecord / LeaderboardEntry]
-[ListLevelsUseCase / PublishLevelUseCase / UpdateLevelUseCase] --> [LevelDefinition / HexaFitLevelValidator]
+[ListLevelsUseCase / PublishLevelUseCase / UpdateLevelUseCase] --> [LevelDefinition<TConfig> / HexaFitLevelConfigParser]
 
 [RegisterUserUseCase / LoginUserUseCase / LogoutUserUseCase] --> [IUserRepository / IPasswordHasher / ITokenService]
 [SyncProgressUseCase / GetPlayerProgressUseCase / GetLeaderboardUseCase] --> [IPlayerProgressRepository / ILeaderboardQueryPort]

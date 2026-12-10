@@ -6,14 +6,14 @@
   <rect x="300" y="56" width="440" height="128" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
   <text x="520" y="78" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">Shared Kernel (src/shared/core/domain)</text>
   <rect x="320" y="92" width="170" height="76" rx="6" fill="#ffffff" stroke="#f59e0b"/>
-  <text x="405" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">GameId</text>
-  <text x="405" y="134" text-anchor="middle" font-size="10" fill="#475569">hexa_lines | hexa_fit</text>
-  <text x="405" y="150" text-anchor="middle" font-size="10" fill="#475569">hexa_merge</text>
+  <text x="405" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">GameId (slug VO)</text>
+  <text x="405" y="134" text-anchor="middle" font-size="10" fill="#475569">^[a-z][a-z0-9_]{1,31}$</text>
+  <text x="405" y="150" text-anchor="middle" font-size="10" fill="#475569">lines | fit | merge | ...</text>
 
   <rect x="510" y="92" width="210" height="76" rx="6" fill="#ffffff" stroke="#f59e0b"/>
   <text x="615" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">GameVariantRegistry</text>
   <text x="615" y="134" text-anchor="middle" font-size="10" fill="#475569">ENDLESS vs LEVEL_BASED</text>
-  <text x="615" y="150" text-anchor="middle" font-size="10" fill="#475569">ILevelConfigValidator</text>
+  <text x="615" y="150" text-anchor="middle" font-size="10" fill="#475569">ILevelConfigParser&lt;TConfig&gt;</text>
 
   <!-- Identity Context -->
   <rect x="28" y="230" width="280" height="240" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
@@ -49,11 +49,11 @@
   <rect x="732" y="230" width="280" height="240" rx="10" fill="#fce7f3" stroke="#db2777" stroke-width="1.5"/>
   <text x="872" y="254" text-anchor="middle" font-size="13" font-weight="700" fill="#be185d">Levels Context</text>
   <rect x="752" y="274" width="240" height="170" rx="6" fill="#ffffff" stroke="#f472b6"/>
-  <text x="872" y="298" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">LevelDefinition</text>
+  <text x="872" y="298" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">LevelDefinition&lt;TConfig&gt;</text>
   <text x="872" y="322" text-anchor="middle" font-size="11" fill="#334155">gameId, levelNumber</text>
   <text x="872" y="344" text-anchor="middle" font-size="11" fill="#334155">difficulty, version</text>
-  <text x="872" y="366" text-anchor="middle" font-size="11" fill="#334155">config (JSONB)</text>
-  <text x="872" y="392" text-anchor="middle" font-size="10" fill="#9d174d">HexaFitLevelValidator</text>
+  <text x="872" y="366" text-anchor="middle" font-size="11" fill="#334155">config: TConfig (FitLevelConfig)</text>
+  <text x="872" y="392" text-anchor="middle" font-size="10" fill="#9d174d">HexaFitLevelConfigParser</text>
   <text x="872" y="416" text-anchor="middle" font-size="10" fill="#64748b">RF-013, UC-019</text>
 
   <!-- Connectors -->
@@ -64,5 +64,5 @@
   </defs>
   <line x1="450" y1="184" x2="450" y2="228" stroke="#475569" stroke-width="1.5" marker-end="url(#arr2)"/>
   <line x1="600" y1="184" x2="800" y2="228" stroke="#475569" stroke-width="1.5" marker-end="url(#arr2)"/>
-  <text x="520" y="498" text-anchor="middle" font-size="12" fill="#475569">Adding a 4th variant registers a new descriptor/validator in GameVariantRegistry without editing use cases or tables.</text>
+  <text x="520" y="498" text-anchor="middle" font-size="12" fill="#475569">Adding a 4th variant registers a new descriptor/parser in GameVariantRegistry without editing GameId, use cases, or tables.</text>
 </svg>

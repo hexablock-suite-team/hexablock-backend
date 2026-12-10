@@ -3,30 +3,39 @@
 skinparam backgroundColor #FFFFFF
 skinparam shadowing false
 
-title HexaBlock Suite Backend - Domain Aggregates & Variant Registry (ADR-0003, ADR-0007)
+title HexaBlock Suite Backend - Domain Aggregates & Variant Registry (ADR-0003, ADR-0007, ADR-0008)
 
 package "Shared Kernel (src/shared/core/domain)" {
   class GameId {
-    +value: ActiveGameIdLiteral
+    +value: string
     +HEXA_LINES
     +HEXA_FIT
     +HEXA_MERGE
+    +isValidSlug(raw: string): boolean
     +of(raw: string): GameId
+  }
+
+  interface VariantLevelConfig {
+    +kind: string
+  }
+
+  interface "ILevelConfigParser<TConfig extends VariantLevelConfig>" as ILevelConfigParser {
+    +parse(raw: unknown): TConfig
+    +toJSON(config: TConfig): Record<string, unknown>
   }
 
   class GameVariantRegistry {
     +createDefault(): GameVariantRegistry
-    +withVariant(descriptor): GameVariantRegistry
-    +getDescriptor(gameId): GameVariantDescriptor
-    +assertSupportsLevels(gameId): GameVariantDescriptor
-  }
-
-  interface ILevelConfigValidator {
-    +validate(config: unknown): void
+    +withVariant<TConfig extends VariantLevelConfig>(descriptor): GameVariantRegistry
+    +isSupported(gameId): boolean
+    +getDescriptor(gameId): GameVariantDescriptor<VariantLevelConfig>
+    +assertSupportsLevels(gameId): GameVariantDescriptor<VariantLevelConfig>
+    +getRequiredLevelConfigParser(gameId): ILevelConfigParser<VariantLevelConfig>
   }
 
   GameVariantRegistry --> GameId
-  GameVariantRegistry --> ILevelConfigValidator
+  GameVariantRegistry --> ILevelConfigParser
+  ILevelConfigParser ..> VariantLevelConfig
 }
 
 package "Identity Context (src/modules/identity/core/domain)" {
@@ -72,21 +81,32 @@ package "Progress Context (src/modules/progress/core/domain)" {
 }
 
 package "Levels Context (src/modules/levels/core/domain)" {
-  class LevelDefinition {
+  class "LevelDefinition<TConfig extends VariantLevelConfig>" as LevelDefinition {
     +gameId: GameId
     +levelNumber: number
     +difficulty: Difficulty
     +version: LevelVersion
-    +config: Record<string, unknown>
-    +update(difficulty, config, registry, now): LevelDefinition
+    +config: TConfig
+    +update(params, registry): LevelDefinition<TConfig>
   }
 
-  class HexaFitLevelValidator {
-    +validate(config: unknown): void
+  class FitLevelConfig {
+    +kind: "hexa_fit"
+    +figure: FitFigure
+    +pieces: readonly FitPiece[]
+    +parMoves?: number
   }
 
-  HexaFitLevelValidator ..|> ILevelConfigValidator
+  class HexaFitLevelConfigParser {
+    +parse(raw: unknown): FitLevelConfig
+    +toJSON(config: FitLevelConfig): Record<string, unknown>
+  }
+
+  FitLevelConfig ..|> VariantLevelConfig
+  HexaFitLevelConfigParser ..|> ILevelConfigParser
+  HexaFitLevelConfigParser ..> FitLevelConfig
   LevelDefinition --> GameId
-  LevelDefinition ..> GameVariantRegistry : validates config
+  LevelDefinition *-- VariantLevelConfig : config: TConfig
+  LevelDefinition ..> GameVariantRegistry : asserts level support
 }
 @enduml

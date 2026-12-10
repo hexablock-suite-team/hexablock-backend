@@ -281,10 +281,9 @@ package "Zone 1: Core Domain (core/domain — Pure TypeScript)" as Zone1 #FDECEC
       {static} +HEXA_LINES: GameId
       {static} +HEXA_FIT: GameId
       {static} +HEXA_MERGE: GameId
-      +value: ActiveGameIdLiteral
+      +value: string
+      {static} +isValidSlug(raw: string): boolean
       {static} +of(raw: string): GameId
-      {static} +isSupported(raw: string): boolean
-      {static} +supportedValues(): readonly ActiveGameIdLiteral[]
       +equals(other: GameId): boolean
     }
 
@@ -303,26 +302,33 @@ package "Zone 1: Core Domain (core/domain — Pure TypeScript)" as Zone1 #FDECEC
       +equals(other: UserRole): boolean
     }
 
-    interface ILevelConfigValidator <<Strategy>> {
-      +validate(config: unknown): void
+    interface VariantLevelConfig <<ValueObject>> {
+      +kind: string
     }
 
-    interface GameVariantDescriptor <<ValueObject>> {
+    interface "ILevelConfigParser<TConfig extends VariantLevelConfig>" as ILevelConfigParser <<Strategy>> {
+      +parse(raw: unknown): TConfig
+      +toJSON(config: TConfig): Record<string, unknown>
+    }
+
+    interface "GameVariantDescriptor<TConfig extends VariantLevelConfig>" as GameVariantDescriptor <<ValueObject>> {
       +gameId: GameId
       +mode: GamePlayMode
       +supportsLevels: boolean
       +supportsPerLevelLeaderboard: boolean
-      +levelConfigValidator?: ILevelConfigValidator
+      +levelConfigParser?: ILevelConfigParser<TConfig>
     }
 
     class GameVariantRegistry <<DomainService>> {
-      -descriptorsByGameId: ReadonlyMap<ActiveGameIdLiteral, GameVariantDescriptor>
+      -descriptorsByGameId: ReadonlyMap<string, GameVariantDescriptor<VariantLevelConfig>>
       {static} +createDefault(): GameVariantRegistry
-      +withVariant(descriptor: GameVariantDescriptor): GameVariantRegistry
-      +getDescriptor(gameId: GameId): GameVariantDescriptor
+      +withVariant<TConfig extends VariantLevelConfig>(descriptor: GameVariantDescriptor<TConfig>): GameVariantRegistry
+      +isSupported(gameId: GameId): boolean
+      +getDescriptor(gameId: GameId): GameVariantDescriptor<VariantLevelConfig>
       +isLevelBased(gameId: GameId): boolean
       +isEndless(gameId: GameId): boolean
-      +assertSupportsLevels(gameId: GameId): GameVariantDescriptor
+      +assertSupportsLevels(gameId: GameId): GameVariantDescriptor<VariantLevelConfig>
+      +getRequiredLevelConfigParser(gameId: GameId): ILevelConfigParser<VariantLevelConfig>
       +supportedGameIds(): readonly GameId[]
     }
 
@@ -442,24 +448,25 @@ package "Zone 1: Core Domain (core/domain — Pure TypeScript)" as Zone1 #FDECEC
   }
 
   package "levels/core/domain" as LevelsDomain {
-    class LevelDefinition <<AggregateRoot>> {
+    class "LevelDefinition<TConfig extends VariantLevelConfig>" as LevelDefinition <<AggregateRoot>> {
       +gameId: GameId
       +levelNumber: number
       +difficulty: Difficulty
       +version: LevelVersion
-      +config: Record<string, unknown>
+      +config: TConfig
       +updatedAt: Date
-      {static} +create(props: LevelDefinitionProps, variantRegistry: GameVariantRegistry): LevelDefinition
-      {static} +rehydrate(props: LevelDefinitionProps): LevelDefinition
-      +update(params: (difficulty: Difficulty, config: Record<string, unknown>, updatedAt: Date), variantRegistry: GameVariantRegistry): LevelDefinition
-      +toSnapshot(): LevelDefinitionSnapshot
+      {static} +create<TConfig extends VariantLevelConfig>(props: LevelDefinitionProps<TConfig>, variantRegistry: GameVariantRegistry): LevelDefinition<TConfig>
+      {static} +rehydrate<TConfig extends VariantLevelConfig>(props: LevelDefinitionProps<TConfig>): LevelDefinition<TConfig>
+      +update(params: (difficulty: Difficulty, config: TConfig, updatedAt: Date), variantRegistry: GameVariantRegistry): LevelDefinition<TConfig>
     }
 
-    class HexaFitLevelValidator <<Strategy>> {
-      +validate(config: unknown): void
+    class HexaFitLevelConfigParser <<Strategy>> {
+      +parse(raw: unknown): FitLevelConfig
+      +toJSON(config: FitLevelConfig): Record<string, unknown>
     }
 
     class FitLevelConfig <<ValueObject>> {
+      +kind: "hexa_fit"
       +figure: FitFigure
       +pieces: readonly FitPiece[]
       +parMoves?: number
@@ -494,7 +501,8 @@ package "Zone 1: Core Domain (core/domain — Pure TypeScript)" as Zone1 #FDECEC
     }
 
     note bottom of LevelDefinition
-      **Invariants (RF-013, UC-019, BR-019-3):**
+      **Invariants (RF-013, UC-019, BR-019-3, P0-4, P2-3):**
+      - Bounded generic `TConfig extends VariantLevelConfig` (zero `Record<string, unknown>` in aggregate).
       - Decoupled from `PlayerProgress` (zero cross-module imports; updates increment `LevelVersion`).
       - **`hexa_fit` Area & Geometry (`FitLevelConfig`):** unique integer axial `Coord(q, r)` cells
         and `sum(pieces[i].cells.length) === figure.cells.length` (`InvalidLevelAreaError`).
@@ -543,10 +551,10 @@ package "Zone 2b: Ports OUT (ports/out — Driven Ports)" as Zone2b #FFF4E5 {
 
   package "levels/ports/out" as LevelsPortsOut {
     interface ILevelRepository <<Port>> {
-      +findByGameIdOrdered(gameId: GameId): Promise<LevelDefinition[]>
-      +findByKey(gameId: GameId, levelNumber: number): Promise<LevelDefinition | null>
-      +save(level: LevelDefinition): Promise<void>
-      +saveIfNotExists(level: LevelDefinition): Promise<boolean>
+      +findByGameIdOrdered(gameId: GameId): Promise<LevelDefinition<VariantLevelConfig>[]>
+      +findByKey(gameId: GameId, levelNumber: number): Promise<LevelDefinition<VariantLevelConfig> | null>
+      +save(level: LevelDefinition<VariantLevelConfig>): Promise<void>
+      +saveIfNotExists(level: LevelDefinition<VariantLevelConfig>): Promise<boolean>
     }
   }
 }
@@ -600,15 +608,16 @@ package "Zone 5: Infrastructure OUT (infrastructure/out — PostgreSQL 16 & Driv
 
   package "levels/infrastructure/out" as LevelsInfraOut {
     class PostgresLevelRepository <<Adapter>> {
-      +findByGameIdOrdered(gameId: GameId): Promise<LevelDefinition[]>
-      +findByKey(gameId: GameId, levelNumber: number): Promise<LevelDefinition | null>
-      +save(level: LevelDefinition): Promise<void>
-      +saveIfNotExists(level: LevelDefinition): Promise<boolean>
+      -variantRegistry: GameVariantRegistry
+      +findByGameIdOrdered(gameId: GameId): Promise<LevelDefinition<VariantLevelConfig>[]>
+      +findByKey(gameId: GameId, levelNumber: number): Promise<LevelDefinition<VariantLevelConfig> | null>
+      +save(level: LevelDefinition<VariantLevelConfig>): Promise<void>
+      +saveIfNotExists(level: LevelDefinition<VariantLevelConfig>): Promise<boolean>
     }
 
     class LevelMapper <<Mapper>> {
-      {static} +toDomain(orm: LevelOrmEntity): LevelDefinition
-      {static} +toPersistence(level: LevelDefinition): LevelOrmEntity
+      {static} +toDomain(orm: LevelOrmEntity, variantRegistry: GameVariantRegistry): LevelDefinition<VariantLevelConfig>
+      {static} +toPersistence(level: LevelDefinition<VariantLevelConfig>, variantRegistry: GameVariantRegistry): LevelOrmEntity
     }
   }
 
@@ -721,7 +730,8 @@ UpdateLevelUseCase ..> LevelDefinition
 ' --- 6. Core Domain internal compositions, policies & identity-only references ---
 GameVariantRegistry *-- "1..*" GameVariantDescriptor
 GameVariantDescriptor --> "1" GameId
-GameVariantDescriptor o--> "0..1" ILevelConfigValidator
+GameVariantDescriptor o--> "0..1" ILevelConfigParser
+ILevelConfigParser ..> VariantLevelConfig : bounded by TConfig
 
 User *-- "1" UserId
 User *-- "1" Username
@@ -749,10 +759,12 @@ LeaderboardEntry *-- "1" Score
 LevelDefinition --> "1" GameId
 LevelDefinition *-- "1" Difficulty
 LevelDefinition *-- "1" LevelVersion
-LevelDefinition ..> GameVariantRegistry : validates via Strategy
+LevelDefinition *-- "1" VariantLevelConfig : config: TConfig
+LevelDefinition ..> GameVariantRegistry : asserts level support
 
-HexaFitLevelValidator .up.|> ILevelConfigValidator
-HexaFitLevelValidator ..> FitLevelConfig : validates
+HexaFitLevelConfigParser .up.|> ILevelConfigParser
+HexaFitLevelConfigParser ..> FitLevelConfig : parses & serializes
+FitLevelConfig .up.|> VariantLevelConfig
 FitLevelConfig *-- "1..*" Coord : figure & pieces
 
 ' --- 7. Secondary Adapters (Zone 5) implement Driven Ports (Zone 2b) INWARD ---
@@ -770,7 +782,9 @@ PostgresLeaderboardQueryAdapter ..> LeaderboardEntry
 PostgresLeaderboardQueryAdapter ..> LeaderboardTieBreakerPolicy : mirrors SQL ORDER BY
 
 PostgresLevelRepository .up.|> ILevelRepository
+PostgresLevelRepository --> GameVariantRegistry
 PostgresLevelRepository ..> LevelMapper
 LevelMapper ..> LevelDefinition
+LevelMapper ..> GameVariantRegistry : resolves ILevelConfigParser
 
 @enduml

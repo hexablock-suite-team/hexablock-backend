@@ -1,0 +1,146 @@
+@startuml database-er
+!theme plain
+hide circle
+hide empty methods
+
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam roundcorner 6
+skinparam nodesep 80
+skinparam ranksep 105
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+
+skinparam package {
+  FontStyle bold
+  BorderColor #475569
+  BorderThickness 1.5
+  BackgroundColor<<Identity>> #EFF6FF
+  BorderColor<<Identity>> #1D4ED8
+  BackgroundColor<<Progress>> #ECFDF5
+  BorderColor<<Progress>> #059669
+  BackgroundColor<<Levels>> #FAF5FF
+  BorderColor<<Levels>> #7E22CE
+}
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #F1F5F9
+  BorderColor #334155
+  BorderThickness 1.5
+  ArrowColor #1E293B
+  ArrowThickness 1.5
+}
+
+skinparam note {
+  BackgroundColor #FFFBEB
+  BorderColor #D97706
+  BorderThickness 1.5
+  FontSize 11
+}
+
+title HexaBlock Suite Backend — Diagrama Entidad-Relación (PostgreSQL 16)
+
+package "Contexto Identity" <<Identity>> {
+  entity "users" as users {
+    * **id** : uuid <<PK>>
+    --
+    * username : character varying(32) NOT NULL
+    * email : character varying(254) NOT NULL
+    * password_hash : character varying(255) NOT NULL
+    * role : character varying(16) NOT NULL
+    * created_at : TIMESTAMP WITH TIME ZONE NOT NULL
+    .. Constraints & Unique Indexes ..
+    PK_users_id : PRIMARY KEY (id)
+    UQ_users_username_lower : UNIQUE INDEX (LOWER(username))
+    UQ_users_email_lower : UNIQUE INDEX (LOWER(email))
+    CHK_users_role : CHECK (role IN ('PLAYER', 'ADMIN'))
+  }
+}
+
+package "Contexto Progress & Leaderboard" <<Progress>> {
+  entity "player_progress" as player_progress {
+    * **user_id** : uuid <<PK, FK>>
+    * **game_id** : character varying(32) <<PK>>
+    --
+    * best_score : integer NOT NULL DEFAULT 0
+    achieved_at : TIMESTAMP WITH TIME ZONE NULL
+    * updated_at : TIMESTAMP WITH TIME ZONE NOT NULL
+    .. Constraints ..
+    PK_player_progress : PRIMARY KEY (user_id, game_id)
+    FK_player_progress_user : FOREIGN KEY (user_id)
+      REFERENCES users(id) ON DELETE CASCADE
+    CHK_player_progress_best_score : CHECK (best_score >= 0)
+    .. Ranking Index ..
+    IDX_player_progress_ranking :
+      (game_id, best_score DESC, achieved_at ASC, user_id ASC)
+  }
+
+  entity "player_level_records" as player_level_records {
+    * **user_id** : uuid <<PK, FK>>
+    * **game_id** : character varying(32) <<PK, FK>>
+    * **level_number** : integer <<PK>>
+    --
+    * stars : smallint NOT NULL
+    * best_score : integer NOT NULL DEFAULT 0
+    fewest_moves : integer NULL
+    shortest_time_ms : integer NULL
+    achieved_at : TIMESTAMP WITH TIME ZONE NULL
+    .. Constraints ..
+    PK_player_level_records : PRIMARY KEY (user_id, game_id, level_number)
+    FK_player_level_records_progress : FOREIGN KEY (user_id, game_id)
+      REFERENCES player_progress(user_id, game_id) ON DELETE CASCADE
+    CHK_player_level_records_level_number : CHECK (level_number >= 1)
+    CHK_player_level_records_stars : CHECK (stars BETWEEN 1 AND 3)
+    CHK_player_level_records_best_score : CHECK (best_score >= 0)
+    CHK_player_level_records_fewest_moves :
+      CHECK (fewest_moves IS NULL OR fewest_moves >= 1)
+    CHK_player_level_records_shortest_time_ms :
+      CHECK (shortest_time_ms IS NULL OR shortest_time_ms >= 0)
+    .. Ranking Index ..
+    IDX_player_level_records_ranking :
+      (game_id, level_number, best_score DESC, achieved_at ASC, user_id ASC)
+  }
+}
+
+package "Contexto Levels" <<Levels>> {
+  entity "levels" as levels {
+    * **game_id** : character varying(32) <<PK>>
+    * **level_number** : integer <<PK>>
+    --
+    * difficulty : character varying(16) NOT NULL
+    * version : integer NOT NULL
+    * config : jsonb NOT NULL
+    * updated_at : TIMESTAMP WITH TIME ZONE NOT NULL
+    .. Constraints ..
+    PK_levels : PRIMARY KEY (game_id, level_number)
+    CHK_levels_level_number : CHECK (level_number >= 1)
+    CHK_levels_difficulty : CHECK (difficulty IN ('EASY', 'MEDIUM', 'HARD'))
+    CHK_levels_version : CHECK (version >= 1)
+  }
+}
+
+' Relaciones físicas reales (FKs con ON DELETE CASCADE)
+users ||--o{ player_progress : "FK_player_progress_user\nON DELETE CASCADE"
+player_progress ||--o{ player_level_records : "FK_player_level_records_progress\nON DELETE CASCADE"
+
+' Pista de maquetación para alinear el catálogo de niveles junto a los récords por nivel
+player_level_records -[hidden]right- levels
+
+note bottom of levels
+  **Decisión 1 — Sin FK entre `levels` y `player_level_records`:**
+  `player_level_records` NO declara clave foránea hacia `levels(game_id, level_number)`.
+  El progreso histórico del jugador sobrevive a actualizaciones de versión del nivel
+  y se mantienen desacoplados los contextos acotados `Levels` y `Progress`.
+end note
+
+note right of users
+  **Decisión 2 — `game_id` sin FK ni `CHECK` en SQL (Extensibilidad / OCP):**
+  `game_id` (`character varying(32)`) no tiene tabla catálogo ni `CHECK` en PostgreSQL.
+  Permite registrar nuevas variantes vía `GameVariantRegistry` sin migraciones DDL,
+  mientras el payload variable de cada variante vive en `levels.config` (`jsonb`).
+end note
+
+@enduml

@@ -1,0 +1,419 @@
+@startuml extensibility
+!theme plain
+left to right direction
+hide empty members
+
+skinparam linetype polyline
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam roundcorner 8
+skinparam nodesep 32
+skinparam ranksep 50
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+
+skinparam package {
+  FontStyle bold
+  BorderColor #334155
+  BorderThickness 1.5
+  BackgroundColor<<CoreCenter>> #EFF6FF
+  BorderColor<<CoreCenter>> #1D4ED8
+  BorderThickness<<CoreCenter>> 2.5
+  BackgroundColor<<CoreRegistry>> #F5F3FF
+  BorderColor<<CoreRegistry>> #6D28D9
+  BackgroundColor<<CoreApp>> #F0FDF4
+  BorderColor<<CoreApp>> #15803D
+  BackgroundColor<<CoreDB>> #FAF5FF
+  BorderColor<<CoreDB>> #7E22CE
+  BackgroundColor<<ActiveGroup>> #ECFDF5
+  BorderColor<<ActiveGroup>> #059669
+  BackgroundColor<<ActiveCard>> #FFFFFF
+  BorderColor<<ActiveCard>> #10B981
+  BackgroundColor<<RightGroup>> #F8FAFC
+  BorderColor<<RightGroup>> #64748B
+  BackgroundColor<<FutureGroup>> #FFF7ED
+  BorderColor<<FutureGroup>> #EA580C
+  BorderStyle<<FutureGroup>> dashed
+  BorderThickness<<FutureGroup>> 2.5
+}
+
+skinparam class {
+  BorderColor #334155
+  ArrowColor #334155
+  BackgroundColor #FFFFFF
+  BackgroundColor<<CoreRegistry>> #EDE9FE
+  BorderColor<<CoreRegistry>> #6D28D9
+  BackgroundColor<<ExtensionContract>> #FEF3C7
+  BorderColor<<ExtensionContract>> #B45309
+  BackgroundColor<<CoreDomain>> #FEE2E2
+  BorderColor<<CoreDomain>> #B91C1C
+  BackgroundColor<<UseCase>> #DCFCE7
+  BorderColor<<UseCase>> #15803D
+  BackgroundColor<<AOP>> #D1FAE5
+  BorderColor<<AOP>> #047857
+  BackgroundColor<<Adapter>> #E0F2FE
+  BorderColor<<Adapter>> #0369A1
+  BackgroundColor<<SQLTable>> #F3E8FF
+  BorderColor<<SQLTable>> #7E22CE
+  BackgroundColor<<ActiveVariant>> #ECFDF5
+  BorderColor<<ActiveVariant>> #059669
+  BackgroundColor<<FutureExtension>> #FFF7ED
+  BorderColor<<FutureExtension>> #EA580C
+  BorderThickness<<FutureExtension>> 2
+}
+
+skinparam note {
+  BackgroundColor #FFFBEB
+  BorderColor #D97706
+  FontSize 11
+}
+
+title HexaBlock Suite Backend — Diagrama de Extensibilidad Agnostic-by-gameId (§4.3 / OCP, ADR-0003, ADR-0005, ADR-0008)
+
+' ============================================================================
+' COLUMNA IZQUIERDA: VARIANTES ACTIVAS ENDLESS (hexa_lines, hexa_merge)
+' ============================================================================
+package "Variantes Activas ENDLESS (Extensiones Registradas)" as EndlessVariantsPkg <<ActiveGroup>> {
+
+  package "Variante 1 (Activa): hexa_lines (ENDLESS)" as HexaLinesPkg <<ActiveCard>> {
+    class "DEFAULT_DESCRIPTORS[0]\n: GameVariantDescriptor" as HexaLinesDescriptor <<ActiveVariant>> {
+      +gameId = GameId.HEXA_LINES ("hexa_lines")
+      +mode = "ENDLESS"
+      +supportsLevels = false
+      +supportsPerLevelLeaderboard = false
+      +levelConfigValidator = undefined
+    }
+  }
+
+  package "Variante 2 (Activa): hexa_merge (ENDLESS)" as HexaMergePkg <<ActiveCard>> {
+    class "DEFAULT_DESCRIPTORS[2]\n: GameVariantDescriptor" as HexaMergeDescriptor <<ActiveVariant>> {
+      +gameId = GameId.HEXA_MERGE ("hexa_merge")
+      +mode = "ENDLESS"
+      +supportsLevels = false
+      +supportsPerLevelLeaderboard = false
+      +levelConfigValidator = undefined
+    }
+  }
+
+  note bottom of HexaMergeDescriptor
+    **Política ENDLESS (sin niveles):**
+    - `PlayerProgress.merge()`: exige `bestScore` monotónico y
+      rechaza `levelRecords` (`UnsupportedVariantOperationError`).
+    - `GetLeaderboardUseCase`: ranking global por `gameId`
+      (rechaza filtro `levelNumber`).
+    - `ListLevelsUseCase` / `PublishLevelUseCase`: bloquean
+      operaciones de niveles vía `assertSupportsLevels(gameId)`.
+  end note
+}
+
+' ============================================================================
+' CENTRO: NÚCLEO GENÉRICO AGNOSTIC-BY-gameId (CERRADO A MODIFICACIÓN - OCP)
+' ============================================================================
+package "NÚCLEO GENÉRICO AGNOSTIC-BY-gameId (Cerrado a Modificación — OCP)" as GenericCorePkg <<CoreCenter>> {
+
+  note as ZeroChangesBanner #DBEAFE
+    <b>GARANTÍA DE EXTENSIBILIDAD OCP (RNF-01 / ADR-0003 / ADR-0005 / ADR-0008):</b>
+    <b>"0 cambios en casos de uso, controladores ni esquema SQL al agregar una variante"</b>
+    Cero `if (gameId === '...')` o `switch` en controladores, cadena AOP, casos de uso ni repositorios PostgreSQL.
+  end note
+
+  ' --- 1. Contratos de Extensión y Registro Polimórfico ---
+  package "1. Registro y Contratos de Extensión (src/shared/core/domain)" as CoreRegistryPkg <<CoreRegistry>> {
+    class GameId <<CoreRegistry>> {
+      {static} +HEXA_LINES: GameId
+      {static} +HEXA_FIT: GameId
+      {static} +HEXA_MERGE: GameId
+      +value: ActiveGameIdLiteral
+      {static} +of(raw: string): GameId
+      {static} +isSupported(raw: string): boolean
+      {static} +supportedValues(): readonly ActiveGameIdLiteral[]
+    }
+
+    interface GameVariantDescriptor <<ExtensionContract>> {
+      +gameId: GameId
+      +mode: GamePlayMode ('ENDLESS' | 'LEVEL_BASED')
+      +supportsLevels: boolean
+      +supportsPerLevelLeaderboard: boolean
+      +levelConfigValidator?: ILevelConfigValidator
+    }
+
+    interface ILevelConfigValidator <<ExtensionContract>> {
+      +validate(config: unknown): void
+    }
+
+    class GameVariantRegistry <<CoreRegistry>> {
+      -descriptorsByGameId: ReadonlyMap<ActiveGameIdLiteral, GameVariantDescriptor>
+      {static} +createDefault(): GameVariantRegistry
+      +withVariant(descriptor: GameVariantDescriptor): GameVariantRegistry
+      +getDescriptor(gameId: GameId): GameVariantDescriptor
+      +isLevelBased(gameId: GameId): boolean
+      +isEndless(gameId: GameId): boolean
+      +assertSupportsLevels(gameId: GameId): GameVariantDescriptor
+      +listDescriptors(): readonly GameVariantDescriptor[]
+      +supportedGameIds(): readonly GameId[]
+    }
+
+    GameVariantRegistry *-- "1..*" GameVariantDescriptor : descriptorsByGameId
+    GameVariantDescriptor --> "1" GameId : gameId
+    GameVariantDescriptor o--> "0..1" ILevelConfigValidator : levelConfigValidator
+  }
+
+  ' --- 2. Controladores, Cadena AOP, Casos de Uso y Agregados Genéricos ---
+  package "2. Controladores HTTP, Cadena AOP, Casos de Uso y Agregados Genéricos (progress & levels)" as CoreAppPkg <<CoreApp>> {
+    class "Controladores REST Genéricos\nProgressController | LeaderboardController | LevelsController" as GenericControllers <<Adapter>> {
+      +PUT /api/v1/progress/:gameId
+      +GET /api/v1/progress?gameId=...
+      +GET /api/v1/leaderboard?gameId=...&levelNumber=...
+      +GET /api/v1/levels?gameId=... (Weak ETag / 304)
+      +POST /api/v1/levels (ADMIN)
+      +PUT /api/v1/levels/:gameId/:levelNumber (ADMIN)
+    }
+
+    interface "IUseCase<TCommand, TResult>" as IUseCase <<AOP>> {
+      +execute(command: TCommand): Promise<TResult>
+    }
+
+    class "Cadena AOP (provideUseCaseWithAop)\nErrorHandling -> Logging -> Metrics -> [Audit]" as AopChain <<AOP>> {
+      +ErrorHandlingUseCaseDecorator<TCommand, TResult>
+      +LoggingUseCaseDecorator<TCommand, TResult>
+      +MetricsUseCaseDecorator<TCommand, TResult>
+      +AuditUseCaseDecorator<TCommand, TResult>
+    }
+
+    class SyncProgressUseCase <<UseCase>> {
+      -repository: IPlayerProgressRepository
+      -registry: GameVariantRegistry
+      -clock: IClock
+      +execute(command: SyncProgressCommand): Promise<PlayerProgressResult>
+    }
+
+    class GetPlayerProgressUseCase <<UseCase>> {
+      -repository: IPlayerProgressRepository
+      -registry: GameVariantRegistry
+      +execute(query: GetPlayerProgressQuery): Promise<GetPlayerProgressResult>
+    }
+
+    class GetLeaderboardUseCase <<UseCase>> {
+      -leaderboardQueryPort: ILeaderboardQueryPort
+      -registry: GameVariantRegistry
+      +execute(query: GetLeaderboardQuery): Promise<GetLeaderboardResult>
+    }
+
+    class ListLevelsUseCase <<UseCase>> {
+      -levelRepository: ILevelRepository
+      -variantRegistry: GameVariantRegistry
+      +execute(command: ListLevelsCommand): Promise<ListLevelsResult>
+    }
+
+    class PublishLevelUseCase <<UseCase>> {
+      -levelRepository: ILevelRepository
+      -variantRegistry: GameVariantRegistry
+      -clock: IClock
+      +execute(command: PublishLevelCommand): Promise<LevelDefinitionSnapshot>
+    }
+
+    class UpdateLevelUseCase <<UseCase>> {
+      -levelRepository: ILevelRepository
+      -variantRegistry: GameVariantRegistry
+      -clock: IClock
+      +execute(command: UpdateLevelCommand): Promise<LevelDefinitionSnapshot>
+    }
+
+    class PlayerProgress <<CoreDomain>> {
+      +userId: UserId
+      +gameId: GameId
+      +bestScore: Score
+      +levelRecords: readonly LevelRecord[]
+      +merge(incoming: IncomingProgressSync, descriptor: GameVariantDescriptor, now: Date): PlayerProgress
+    }
+
+    class LevelDefinition <<CoreDomain>> {
+      +gameId: GameId
+      +levelNumber: number
+      +difficulty: Difficulty
+      +version: LevelVersion
+      +config: Record<string, unknown>
+      {static} +create(props: LevelDefinitionProps, variantRegistry: GameVariantRegistry): LevelDefinition
+      +update(params, variantRegistry: GameVariantRegistry): LevelDefinition
+    }
+
+    GenericControllers --> AopChain : invoca Driving Port
+    AopChain ..|> IUseCase : envuelve
+    AopChain --> SyncProgressUseCase
+    AopChain --> GetPlayerProgressUseCase
+    AopChain --> GetLeaderboardUseCase
+    AopChain --> ListLevelsUseCase
+    AopChain --> PublishLevelUseCase
+    AopChain --> UpdateLevelUseCase
+
+    SyncProgressUseCase ..|> IUseCase
+    GetPlayerProgressUseCase ..|> IUseCase
+    GetLeaderboardUseCase ..|> IUseCase
+    ListLevelsUseCase ..|> IUseCase
+    PublishLevelUseCase ..|> IUseCase
+    UpdateLevelUseCase ..|> IUseCase
+
+    SyncProgressUseCase --> PlayerProgress : merge monotónico (BR-G3)
+    PublishLevelUseCase --> LevelDefinition : create()
+    UpdateLevelUseCase --> LevelDefinition : update()
+    ListLevelsUseCase --> LevelDefinition : toSnapshot()
+  }
+
+  ' --- 3. Persistencia Genérica en PostgreSQL 16 ---
+  package "3. Persistencia Genérica PostgreSQL 16 (Esquema Invariante por game_id + jsonb)" as CorePersistencePkg <<CoreDB>> {
+    class "player_progress" as TablePlayerProgress <<SQLTable>> {
+      +user_id : uuid [PK, FK users.id]
+      +game_id : varchar(32) [PK]
+      --
+      +best_score : integer DEFAULT 0
+      +achieved_at : timestamptz NULL
+      +updated_at : timestamptz NOT NULL
+      .. IDX_player_progress_ranking ..
+      (game_id, best_score DESC, achieved_at ASC, user_id ASC)
+    }
+
+    class "player_level_records" as TablePlayerLevelRecords <<SQLTable>> {
+      +user_id : uuid [PK, FK]
+      +game_id : varchar(32) [PK, FK]
+      +level_number : integer [PK]
+      --
+      +stars : smallint (1..3)
+      +best_score : integer DEFAULT 0
+      +fewest_moves : integer NULL
+      +shortest_time_ms : integer NULL
+      +achieved_at : timestamptz NULL
+      .. IDX_player_level_records_ranking ..
+      (game_id, level_number, best_score DESC, achieved_at ASC, user_id ASC)
+    }
+
+    class "levels" as TableLevels <<SQLTable>> {
+      +game_id : varchar(32) [PK]
+      +level_number : integer [PK]
+      --
+      +difficulty : varchar(16) ('EASY'|'MEDIUM'|'HARD')
+      +version : integer (>= 1)
+      +config : jsonb NOT NULL
+      +updated_at : timestamptz NOT NULL
+    }
+
+    TablePlayerProgress "1" *-- "0..*" TablePlayerLevelRecords : FK (user_id, game_id)
+  }
+
+  ' Vínculos internos hacia Registro y Persistencia
+  SyncProgressUseCase --> GameVariantRegistry : getDescriptor(gameId)
+  GetPlayerProgressUseCase --> GameVariantRegistry : getDescriptor() / zeroSnapshots
+  GetLeaderboardUseCase --> GameVariantRegistry : supportsPerLevelLeaderboard
+  ListLevelsUseCase --> GameVariantRegistry : assertSupportsLevels(gameId)
+  PublishLevelUseCase --> GameVariantRegistry : assertSupportsLevels(gameId)
+  UpdateLevelUseCase --> GameVariantRegistry : assertSupportsLevels(gameId)
+
+  PlayerProgress ..> GameVariantDescriptor : ENDLESS vs LEVEL_BASED
+  LevelDefinition ..> ILevelConfigValidator : validate(config)
+
+  PlayerProgress --> TablePlayerProgress : PostgresPlayerProgressRepository\n(SELECT ... FOR UPDATE)
+  GetLeaderboardUseCase --> TablePlayerProgress : PostgresLeaderboardQueryAdapter
+  GetLeaderboardUseCase --> TablePlayerLevelRecords : ranking por nivel
+  LevelDefinition --> TableLevels : PostgresLevelRepository\n(config jsonb)
+}
+
+' ============================================================================
+' COLUMNA DERECHA: VARIANTE ACTIVA LEVEL_BASED (hexa_fit) + 4.ª FUTURA (hexa_sort)
+' ============================================================================
+package "Extensiones LEVEL_BASED (Variante Activa + 4.ª Variante Futura)" as LevelExtensionsCol <<RightGroup>> {
+
+  ' --- Variante Activa 3: hexa_fit ---
+  package "Variante 3 (Activa): hexa_fit (LEVEL_BASED)" as HexaFitPkg <<ActiveGroup>> {
+    class "fitDescriptor : GameVariantDescriptor\n(createLevelsVariantRegistry)" as HexaFitDescriptor <<ActiveVariant>> {
+      +gameId = GameId.HEXA_FIT ("hexa_fit")
+      +mode = "LEVEL_BASED"
+      +supportsLevels = true
+      +supportsPerLevelLeaderboard = true
+      +levelConfigValidator = new HexaFitLevelValidator()
+    }
+
+    class HexaFitLevelValidator <<ActiveVariant>> {
+      +validate(config: unknown): void
+    }
+
+    class FitLevelConfig <<ActiveVariant>> {
+      +figure: FitFigure (readonly Coord[])
+      +pieces: readonly FitPiece[]
+      +parMoves?: number
+      {static} +fromRaw(raw: unknown): FitLevelConfig
+      +toJSON(): FitLevelConfigLiteral
+    }
+
+    class Coord <<ActiveVariant>> {
+      +q: number
+      +r: number
+      {static} +of(q: number, r: number): Coord
+    }
+
+    class HexaFitLevelsSeeder <<ActiveVariant>> {
+      +seed(): Promise<void>
+    }
+
+    HexaFitDescriptor --> HexaFitLevelValidator : levelConfigValidator
+    HexaFitLevelValidator --> FitLevelConfig : FitLevelConfig.fromRaw(config)
+    FitLevelConfig *-- "1..*" Coord : axial (q, r) únicos\nsum(pieces) === figure
+  }
+
+  ' --- 4.ª Variante Futura: hexa_sort (Bordes y Flechas Punteadas) ---
+  package "4.ª Variante Futura (Ejemplo OCP): hexa_sort" as HexaSortPkg <<FutureGroup>> {
+    class "sortDescriptor : GameVariantDescriptor" as HexaSortDescriptor <<FutureExtension>> #FFF7ED;line:EA580C;line.dashed {
+      +gameId = "hexa_sort" (ACTIVE_GAME_IDS)
+      +mode = "LEVEL_BASED"
+      +supportsLevels = true
+      +supportsPerLevelLeaderboard = true
+      +levelConfigValidator = new HexaSortLevelValidator()
+    }
+
+    class HexaSortLevelValidator <<FutureExtension>> #FFF7ED;line:EA580C;line.dashed {
+      +validate(config: unknown): void
+    }
+
+    class SortLevelConfig <<FutureExtension>> #FFF7ED;line:EA580C;line.dashed {
+      {static} +fromRaw(raw: unknown): SortLevelConfig
+    }
+
+    note bottom of SortLevelConfig
+      **Únicos aportes para agregar `hexa_sort` (OCP):**
+      1. Registrar `'hexa_sort'` en `GameId` y su
+         `GameVariantDescriptor` en `GameVariantRegistry`.
+      2. Implementar `HexaSortLevelValidator` (`ILevelConfigValidator`)
+         + su VO `SortLevelConfig`.
+      3. Sembrar o publicar sus niveles vía `POST /api/v1/levels`
+         en `levels.config (jsonb)`.
+      **0 cambios en casos de uso, controladores ni esquema SQL.**
+    end note
+
+    HexaSortDescriptor -[#EA580C,dashed]-> HexaSortLevelValidator : levelConfigValidator
+    HexaSortLevelValidator -[#EA580C,dashed]-> SortLevelConfig : SortLevelConfig.fromRaw(config)
+  }
+}
+
+' ============================================================================
+' CONEXIONES DE EXTENSIÓN ALREDEDOR DEL NÚCLEO GENÉRICO CENTRAL (OCP)
+' ============================================================================
+
+' Pistas de maquetación invisible para fijar Columna Izquierda -> Núcleo Central -> Columna Derecha
+EndlessVariantsPkg -[hidden]right-> GenericCorePkg
+GenericCorePkg -[hidden]right-> LevelExtensionsCol
+
+' Variantes activas ENDLESS (izquierda -> centro)
+HexaLinesDescriptor -[#059669,bold]-> GameVariantRegistry : createDefault()\nregistra descriptor
+HexaMergeDescriptor -[#059669,bold]-> GameVariantRegistry : createDefault()\nregistra descriptor
+
+' Variante activa LEVEL_BASED hexa_fit (centro <- derecha)
+GameVariantRegistry <-[#059669,bold]- HexaFitDescriptor : withVariant() en\ncreateLevelsVariantRegistry()
+ILevelConfigValidator <|.[#059669,bold]. HexaFitLevelValidator : implementa Strategy
+TableLevels <-[#059669,bold]- HexaFitLevelsSeeder : saveIfNotExists()\n>= 15 niveles en config jsonb
+
+' 4.ª Variante futura hexa_sort (bordes y flechas punteadas -> centro)
+GameVariantRegistry <-[#EA580C,dashed,thickness=2]- HexaSortDescriptor : [1] withVariant(sortDescriptor)\n(sin modificar núcleo)
+ILevelConfigValidator <|.[#EA580C,dashed,thickness=2]. HexaSortLevelValidator : [2] implementa ILevelConfigValidator
+GenericControllers <-[#EA580C,dashed,thickness=2]- HexaSortDescriptor : [3] POST /api/v1/levels\npersiste en levels.config (jsonb)
+
+@enduml

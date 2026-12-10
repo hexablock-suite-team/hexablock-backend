@@ -1,0 +1,776 @@
+@startuml class-diagram
+!theme plain
+top to bottom direction
+hide empty members
+
+skinparam linetype polyline
+skinparam backgroundColor #FFFFFF
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam roundcorner 6
+skinparam nodesep 40
+skinparam ranksep 55
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+
+skinparam class {
+  BorderColor #334155
+  ArrowColor #334155
+  BackgroundColor #FFFFFF
+  BackgroundColor<<AggregateRoot>> #FEE2E2
+  BorderColor<<AggregateRoot>> #B91C1C
+  BackgroundColor<<Entity>> #FFEDD5
+  BorderColor<<Entity>> #C2410C
+  BackgroundColor<<ValueObject>> #FEF9C3
+  BorderColor<<ValueObject>> #A16207
+  BackgroundColor<<DomainService>> #FCE7F3
+  BorderColor<<DomainService>> #BE185D
+  BackgroundColor<<Policy>> #FCE7F3
+  BorderColor<<Policy>> #BE185D
+  BackgroundColor<<Strategy>> #EDE9FE
+  BorderColor<<Strategy>> #6D28D9
+  BackgroundColor<<Factory>> #E0E7FF
+  BorderColor<<Factory>> #4338CA
+  BackgroundColor<<DomainError>> #FFE4E6
+  BorderColor<<DomainError>> #E11D48
+  BackgroundColor<<Port>> #FFFBEB
+  BorderColor<<Port>> #D97706
+  BackgroundColor<<UseCase>> #DCFCE7
+  BorderColor<<UseCase>> #15803D
+  BackgroundColor<<Decorator>> #D1FAE5
+  BorderColor<<Decorator>> #047857
+  BackgroundColor<<Adapter>> #E0F2FE
+  BorderColor<<Adapter>> #0369A1
+  BackgroundColor<<Mapper>> #F3E8FF
+  BorderColor<<Mapper>> #7E22CE
+}
+
+title HexaBlock Suite Backend — Complete 5-Zone Hexagonal & Tactical DDD Class Diagram (src/)
+
+' ============================================================================
+' ZONE 4: INFRASTRUCTURE IN (PRIMARY / DRIVING ADAPTERS)
+' ============================================================================
+package "Zone 4: Infrastructure IN (infrastructure/in — Driving Adapters)" as Zone4 #E8F1FA {
+
+  package "shared/infrastructure/in" as SharedInfraIn {
+    class JwtAuthGuard <<Adapter>> {
+      -tokenService: ITokenService
+      +canActivate(context: ExecutionContext): Promise<boolean>
+    }
+
+    class RolesGuard <<Adapter>> {
+      +canActivate(context: ExecutionContext): boolean
+    }
+
+    class DomainExceptionFilter <<Adapter>> {
+      -clock: IClock
+      +catch(exception: unknown, host: ArgumentsHost): void
+    }
+  }
+
+  package "identity/infrastructure/in" as IdentityInfraIn {
+    class AuthController <<Adapter>> {
+      -registerUser: IRegisterUserUseCase
+      -loginUser: ILoginUserUseCase
+      -logoutUser: ILogoutUserUseCase
+      +register(dto: RegisterRequestDto): Promise<AuthSessionResponseDto>
+      +login(dto: LoginRequestDto): Promise<AuthSessionResponseDto>
+      +logout(user?: TokenPayload): Promise<LogoutResponseDto>
+      +getMe(user?: TokenPayload): AuthenticatedUserDto
+    }
+  }
+
+  package "progress/infrastructure/in" as ProgressInfraIn {
+    class ProgressController <<Adapter>> {
+      -syncProgress: ISyncProgressUseCase
+      -getPlayerProgress: IGetPlayerProgressUseCase
+      +sync(gameId: string, dto: SyncProgressRequestDto, user?: TokenPayload): Promise<PlayerProgressResponseDto>
+      +getProgress(gameId?: string, user?: TokenPayload): Promise<GetPlayerProgressResponseDto>
+    }
+
+    class LeaderboardController <<Adapter>> {
+      -getLeaderboard: IGetLeaderboardUseCase
+      +getRankings(query: GetLeaderboardQueryDto, user?: TokenPayload): Promise<GetLeaderboardResponseDto>
+    }
+  }
+
+  package "levels/infrastructure/in" as LevelsInfraIn {
+    class LevelsController <<Adapter>> {
+      -listLevelsUseCase: IListLevelsUseCase
+      -publishLevelUseCase: IPublishLevelUseCase
+      -updateLevelUseCase: IUpdateLevelUseCase
+      +listLevels(query: ListLevelsQueryDto, ifNoneMatch: string | undefined, res: Response): Promise<void>
+      +publishLevel(actor: TokenPayload, dto: PublishLevelDto): Promise<LevelDefinitionResponseDto>
+      +updateLevel(actor: TokenPayload, gameId: string, levelNumber: number, dto: UpdateLevelDto): Promise<LevelDefinitionResponseDto>
+    }
+  }
+}
+
+' ============================================================================
+' ZONE 2a: PORTS IN (DRIVING PORTS)
+' ============================================================================
+package "Zone 2a: Ports IN (ports/in — Driving Ports)" as Zone2a #FFF4E5 {
+
+  package "shared/ports/in" as SharedPortsIn {
+    interface "IUseCase<TCommand, TResult>" as IUseCase <<Port>> {
+      +execute(command: TCommand): Promise<TResult>
+    }
+  }
+
+  package "identity/ports/in" as IdentityPortsIn {
+    interface "IRegisterUserUseCase\n<RegisterUserCommand, AuthSessionResult>" as IRegisterUserUseCase <<Port>> {
+      +execute(command: RegisterUserCommand): Promise<AuthSessionResult>
+    }
+
+    interface "ILoginUserUseCase\n<LoginUserCommand, AuthSessionResult>" as ILoginUserUseCase <<Port>> {
+      +execute(command: LoginUserCommand): Promise<AuthSessionResult>
+    }
+
+    interface "ILogoutUserUseCase\n<LogoutUserCommand, LogoutUserResult>" as ILogoutUserUseCase <<Port>> {
+      +execute(command: LogoutUserCommand): Promise<LogoutUserResult>
+    }
+  }
+
+  package "progress/ports/in" as ProgressPortsIn {
+    interface "ISyncProgressUseCase\n<SyncProgressCommand, PlayerProgressResult>" as ISyncProgressUseCase <<Port>> {
+      +execute(command: SyncProgressCommand): Promise<PlayerProgressResult>
+    }
+
+    interface "IGetPlayerProgressUseCase\n<GetPlayerProgressQuery, GetPlayerProgressResult>" as IGetPlayerProgressUseCase <<Port>> {
+      +execute(query: GetPlayerProgressQuery): Promise<GetPlayerProgressResult>
+    }
+
+    interface "IGetLeaderboardUseCase\n<GetLeaderboardQuery, GetLeaderboardResult>" as IGetLeaderboardUseCase <<Port>> {
+      +execute(query: GetLeaderboardQuery): Promise<GetLeaderboardResult>
+    }
+  }
+
+  package "levels/ports/in" as LevelsPortsIn {
+    interface "IListLevelsUseCase\n<ListLevelsCommand, ListLevelsResult>" as IListLevelsUseCase <<Port>> {
+      +execute(command: ListLevelsCommand): Promise<ListLevelsResult>
+    }
+
+    interface "IPublishLevelUseCase\n<PublishLevelCommand, LevelDefinitionSnapshot>" as IPublishLevelUseCase <<Port>> {
+      +execute(command: PublishLevelCommand): Promise<LevelDefinitionSnapshot>
+    }
+
+    interface "IUpdateLevelUseCase\n<UpdateLevelCommand, LevelDefinitionSnapshot>" as IUpdateLevelUseCase <<Port>> {
+      +execute(command: UpdateLevelCommand): Promise<LevelDefinitionSnapshot>
+    }
+  }
+}
+
+' ============================================================================
+' ZONE 3: CORE APPLICATION (USE CASES & LIBRARY-FREE AOP DECORATORS)
+' ============================================================================
+package "Zone 3: Core Application (core/application — Use Cases & Native AOP)" as Zone3 #E8F8F0 {
+
+  package "shared/core/application/aop" as SharedApp {
+    class "ErrorHandlingUseCaseDecorator<TCommand, TResult>" as ErrorHandlingUseCaseDecorator <<Decorator>> {
+      -useCaseName: string
+      -inner: IUseCase<TCommand, TResult>
+      -logger: ILoggerPort
+      +execute(command: TCommand): Promise<TResult>
+    }
+
+    class "LoggingUseCaseDecorator<TCommand, TResult>" as LoggingUseCaseDecorator <<Decorator>> {
+      -useCaseName: string
+      -inner: IUseCase<TCommand, TResult>
+      -logger: ILoggerPort
+      -clock: IClock
+      +execute(command: TCommand): Promise<TResult>
+    }
+
+    class "MetricsUseCaseDecorator<TCommand, TResult>" as MetricsUseCaseDecorator <<Decorator>> {
+      -useCaseName: string
+      -inner: IUseCase<TCommand, TResult>
+      -metrics: IMetricsPort
+      -clock: IClock
+      +execute(command: TCommand): Promise<TResult>
+    }
+
+    class "AuditUseCaseDecorator<TCommand, TResult>" as AuditUseCaseDecorator <<Decorator>> {
+      -actionName: string
+      -inner: IUseCase<TCommand, TResult>
+      -audit: IAuditPort
+      -clock: IClock
+      +execute(command: TCommand): Promise<TResult>
+    }
+
+    note bottom of ErrorHandlingUseCaseDecorator
+      **AOP Decorator Chain (`decorateUseCase<TCommand, TResult>`, RNF-08):**
+      ErrorHandling -> Logging (`redactSensitiveFields`) -> Metrics -> [Audit] -> ConcreteUseCase
+    end note
+  }
+
+  package "identity/core/application" as IdentityApp {
+    class RegisterUserUseCase <<UseCase>> {
+      -userRepository: IUserRepository
+      -passwordHasher: IPasswordHasher
+      -tokenService: ITokenService
+      -idGenerator: IIdGenerator
+      -clock: IClock
+      +execute(command: RegisterUserCommand): Promise<AuthSessionResult>
+    }
+
+    class LoginUserUseCase <<UseCase>> {
+      -userRepository: IUserRepository
+      -passwordHasher: IPasswordHasher
+      -tokenService: ITokenService
+      +execute(command: LoginUserCommand): Promise<AuthSessionResult>
+    }
+
+    class LogoutUserUseCase <<UseCase>> {
+      -clock: IClock
+      +execute(): Promise<LogoutUserResult>
+    }
+  }
+
+  package "progress/core/application" as ProgressApp {
+    class SyncProgressUseCase <<UseCase>> {
+      -repository: IPlayerProgressRepository
+      -registry: GameVariantRegistry
+      -clock: IClock
+      +execute(command: SyncProgressCommand): Promise<PlayerProgressResult>
+    }
+
+    class GetPlayerProgressUseCase <<UseCase>> {
+      -repository: IPlayerProgressRepository
+      -registry: GameVariantRegistry
+      +execute(query: GetPlayerProgressQuery): Promise<GetPlayerProgressResult>
+    }
+
+    class GetLeaderboardUseCase <<UseCase>> {
+      -leaderboardQueryPort: ILeaderboardQueryPort
+      -registry: GameVariantRegistry
+      +execute(query: GetLeaderboardQuery): Promise<GetLeaderboardResult>
+    }
+  }
+
+  package "levels/core/application" as LevelsApp {
+    class ListLevelsUseCase <<UseCase>> {
+      -levelRepository: ILevelRepository
+      -variantRegistry: GameVariantRegistry
+      +execute(command: ListLevelsCommand): Promise<ListLevelsResult>
+    }
+
+    class PublishLevelUseCase <<UseCase>> {
+      -levelRepository: ILevelRepository
+      -variantRegistry: GameVariantRegistry
+      -clock: IClock
+      +execute(command: PublishLevelCommand): Promise<LevelDefinitionSnapshot>
+    }
+
+    class UpdateLevelUseCase <<UseCase>> {
+      -levelRepository: ILevelRepository
+      -variantRegistry: GameVariantRegistry
+      -clock: IClock
+      +execute(command: UpdateLevelCommand): Promise<LevelDefinitionSnapshot>
+    }
+  }
+}
+
+' ============================================================================
+' ZONE 1: CORE DOMAIN (PURE TYPESCRIPT — ZERO FRAMEWORK IMPORTS)
+' ============================================================================
+package "Zone 1: Core Domain (core/domain — Pure TypeScript)" as Zone1 #FDECEC {
+
+  package "shared/core/domain" as SharedDomain {
+    class GameId <<ValueObject>> {
+      {static} +HEXA_LINES: GameId
+      {static} +HEXA_FIT: GameId
+      {static} +HEXA_MERGE: GameId
+      +value: ActiveGameIdLiteral
+      {static} +of(raw: string): GameId
+      {static} +isSupported(raw: string): boolean
+      {static} +supportedValues(): readonly ActiveGameIdLiteral[]
+      +equals(other: GameId): boolean
+    }
+
+    class UserId <<ValueObject>> {
+      +value: string
+      {static} +of(raw: string): UserId
+      +equals(other: UserId): boolean
+    }
+
+    class UserRole <<ValueObject>> {
+      {static} +PLAYER: UserRole
+      {static} +ADMIN: UserRole
+      +value: UserRoleLiteral
+      {static} +of(raw: string): UserRole
+      +isAdmin(): boolean
+      +equals(other: UserRole): boolean
+    }
+
+    interface ILevelConfigValidator <<Strategy>> {
+      +validate(config: unknown): void
+    }
+
+    interface GameVariantDescriptor <<ValueObject>> {
+      +gameId: GameId
+      +mode: GamePlayMode
+      +supportsLevels: boolean
+      +supportsPerLevelLeaderboard: boolean
+      +levelConfigValidator?: ILevelConfigValidator
+    }
+
+    class GameVariantRegistry <<DomainService>> {
+      -descriptorsByGameId: ReadonlyMap<ActiveGameIdLiteral, GameVariantDescriptor>
+      {static} +createDefault(): GameVariantRegistry
+      +withVariant(descriptor: GameVariantDescriptor): GameVariantRegistry
+      +getDescriptor(gameId: GameId): GameVariantDescriptor
+      +isLevelBased(gameId: GameId): boolean
+      +isEndless(gameId: GameId): boolean
+      +assertSupportsLevels(gameId: GameId): GameVariantDescriptor
+      +supportedGameIds(): readonly GameId[]
+    }
+
+    class DomainError <<DomainError>> {
+      +code: ErrorCode
+      +message: string
+    }
+  }
+
+  package "identity/core/domain" as IdentityDomain {
+    class User <<AggregateRoot>> {
+      +id: UserId
+      +username: Username
+      +email: Email
+      +passwordHash: string
+      +role: UserRole
+      +createdAt: Date
+      {static} +create(props: UserProps): User
+      +toJSON(): Record<string, string>
+    }
+
+    class Email <<ValueObject>> {
+      +value: string
+      {static} +of(raw: string): Email
+      +equals(other: Email): boolean
+    }
+
+    class Username <<ValueObject>> {
+      +value: string
+      {static} +of(raw: string): Username
+      +normalizedLower(): string
+      +equals(other: Username): boolean
+    }
+
+    note bottom of User
+      **Invariants (UC-012, BR-012-2, BR-012-3):**
+      - Immutable frozen account; `Email` normalized to lowercase.
+      - `passwordHash` required, never exposed in `toJSON()`.
+    end note
+  }
+
+  package "progress/core/domain" as ProgressDomain {
+    class PlayerProgress <<AggregateRoot>> {
+      +userId: UserId
+      +gameId: GameId
+      +bestScore: Score
+      +achievedAt: Date | null
+      +updatedAt: Date | null
+      +levelRecords: readonly LevelRecord[]
+      {static} +zero(userId: UserId, gameId: GameId): PlayerProgress
+      {static} +rehydrate(props: PlayerProgressProps): PlayerProgress
+      +merge(incoming: IncomingProgressSync, descriptor: GameVariantDescriptor, now: Date): PlayerProgress
+    }
+
+    class LevelRecord <<Entity>> {
+      +levelNumber: LevelNumber
+      +stars: Stars
+      +bestScore: Score
+      +fewestMoves: number | null
+      +shortestTimeMs: number | null
+      +achievedAt: Date | null
+      {static} +incoming(props: IncomingLevelRecordProps): LevelRecord
+      {static} +rehydrate(props: LevelRecordProps): LevelRecord
+      +initializeFromIncoming(now: Date): LevelRecord
+      +merge(incoming: LevelRecord, now: Date): LevelRecord
+    }
+
+    class ProgressFactory <<Factory>> {
+      {static} +createZeroSnapshot(userId: UserId, gameId: GameId): PlayerProgress
+      {static} +createAllZeroSnapshots(userId: UserId, registry: GameVariantRegistry): PlayerProgress[]
+    }
+
+    class LeaderboardTieBreakerPolicy <<Policy>> {
+      {static} +isEligible(score: Score): boolean
+      {static} +compare(a: LeaderboardCandidate, b: LeaderboardCandidate): number
+      {static} +rankCandidates(candidates: readonly LeaderboardCandidate[]): LeaderboardEntry[]
+    }
+
+    class LeaderboardEntry <<ValueObject>> {
+      +rank: number
+      +userId: UserId
+      +username: string
+      +score: Score
+      +achievedAt: Date
+      {static} +create(props: LeaderboardEntryProps): LeaderboardEntry
+    }
+
+    class Score <<ValueObject>> {
+      +value: number
+      {static} +of(value: number): Score
+      {static} +zero(): Score
+      +isGreaterThan(other: Score): boolean
+      +equals(other: Score): boolean
+    }
+
+    class Stars <<ValueObject>> {
+      +value: number
+      {static} +of(value: number): Stars
+      +max(other: Stars): Stars
+      +equals(other: Stars): boolean
+    }
+
+    class LevelNumber <<ValueObject>> {
+      +value: number
+      {static} +of(value: number): LevelNumber
+      +equals(other: LevelNumber): boolean
+    }
+
+    note bottom of PlayerProgress
+      **Invariants (BR-G3, BR-G4, BR-G5):**
+      - **BR-G5 (Isolation & Identity Ref):** Partitioned by `(UserId, GameId)`;
+        references `User` strictly by `UserId` (no object ref to `User`).
+      - **BR-G3 (Monotonic Merge):** `bestScore` & `stars` (1..3) never decrease;
+        `fewestMoves` & `shortestTimeMs` keep non-null min; in `LEVEL_BASED`,
+        `bestScore == sum(levelRecords.bestScore)`; `achievedAt` updates only on score gain.
+    end note
+  }
+
+  package "levels/core/domain" as LevelsDomain {
+    class LevelDefinition <<AggregateRoot>> {
+      +gameId: GameId
+      +levelNumber: number
+      +difficulty: Difficulty
+      +version: LevelVersion
+      +config: Record<string, unknown>
+      +updatedAt: Date
+      {static} +create(props: LevelDefinitionProps, variantRegistry: GameVariantRegistry): LevelDefinition
+      {static} +rehydrate(props: LevelDefinitionProps): LevelDefinition
+      +update(params: (difficulty: Difficulty, config: Record<string, unknown>, updatedAt: Date), variantRegistry: GameVariantRegistry): LevelDefinition
+      +toSnapshot(): LevelDefinitionSnapshot
+    }
+
+    class HexaFitLevelValidator <<Strategy>> {
+      +validate(config: unknown): void
+    }
+
+    class FitLevelConfig <<ValueObject>> {
+      +figure: FitFigure
+      +pieces: readonly FitPiece[]
+      +parMoves?: number
+      {static} +fromRaw(raw: unknown): FitLevelConfig
+      +toJSON(): FitLevelConfigLiteral
+    }
+
+    class Coord <<ValueObject>> {
+      +q: number
+      +r: number
+      {static} +of(q: number, r: number): Coord
+      {static} +fromUnknown(raw: unknown, context: string): Coord
+      +key(): string
+      +equals(other: Coord): boolean
+    }
+
+    class Difficulty <<ValueObject>> {
+      {static} +EASY: Difficulty
+      {static} +MEDIUM: Difficulty
+      {static} +HARD: Difficulty
+      +value: DifficultyLiteral
+      {static} +of(raw: string): Difficulty
+      +equals(other: Difficulty): boolean
+    }
+
+    class LevelVersion <<ValueObject>> {
+      +value: number
+      {static} +initial(): LevelVersion
+      {static} +of(value: number): LevelVersion
+      +increment(): LevelVersion
+      +equals(other: LevelVersion): boolean
+    }
+
+    note bottom of LevelDefinition
+      **Invariants (RF-013, UC-019, BR-019-3):**
+      - Decoupled from `PlayerProgress` (zero cross-module imports; updates increment `LevelVersion`).
+      - **`hexa_fit` Area & Geometry (`FitLevelConfig`):** unique integer axial `Coord(q, r)` cells
+        and `sum(pieces[i].cells.length) === figure.cells.length` (`InvalidLevelAreaError`).
+    end note
+  }
+}
+
+' ============================================================================
+' ZONE 2b: PORTS OUT (DRIVEN PORTS)
+' ============================================================================
+package "Zone 2b: Ports OUT (ports/out — Driven Ports)" as Zone2b #FFF4E5 {
+
+  package "shared/ports/out" as SharedPortsOut {
+    interface ITokenService <<Port>> {
+      +issueAccessToken(payload: TokenPayload): Promise<IssuedToken>
+      +verifyAccessToken(token: string): Promise<TokenPayload>
+    }
+  }
+
+  package "identity/ports/out" as IdentityPortsOut {
+    interface IUserRepository <<Port>> {
+      +findById(id: UserId): Promise<User | null>
+      +findByEmail(email: Email): Promise<User | null>
+      +findByUsername(username: Username): Promise<User | null>
+      +findByIdentifier(identifier: string): Promise<User | null>
+      +save(user: User): Promise<void>
+    }
+
+    interface IPasswordHasher <<Port>> {
+      +hash(plainPassword: string): Promise<string>
+      +verify(plainPassword: string, passwordHash: string): Promise<boolean>
+    }
+  }
+
+  package "progress/ports/out" as ProgressPortsOut {
+    interface IPlayerProgressRepository <<Port>> {
+      +findByUserAndGame(userId: UserId, gameId: GameId): Promise<PlayerProgress | null>
+      +findAllByUser(userId: UserId): Promise<PlayerProgress[]>
+      +syncInTransaction(userId: UserId, gameId: GameId, mergeFn: (current: PlayerProgress) => PlayerProgress): Promise<PlayerProgress>
+    }
+
+    interface ILeaderboardQueryPort <<Port>> {
+      +queryLeaderboard(params: LeaderboardQueryParams): Promise<LeaderboardQueryResult>
+    }
+  }
+
+  package "levels/ports/out" as LevelsPortsOut {
+    interface ILevelRepository <<Port>> {
+      +findByGameIdOrdered(gameId: GameId): Promise<LevelDefinition[]>
+      +findByKey(gameId: GameId, levelNumber: number): Promise<LevelDefinition | null>
+      +save(level: LevelDefinition): Promise<void>
+      +saveIfNotExists(level: LevelDefinition): Promise<boolean>
+    }
+  }
+}
+
+' ============================================================================
+' ZONE 5: INFRASTRUCTURE OUT (SECONDARY / DRIVEN ADAPTERS)
+' ============================================================================
+package "Zone 5: Infrastructure OUT (infrastructure/out — PostgreSQL 16 & Driven Adapters)" as Zone5 #F3E8FA {
+
+  package "identity/infrastructure/out" as IdentityInfraOut {
+    class PostgresUserRepository <<Adapter>> {
+      +findById(id: UserId): Promise<User | null>
+      +findByEmail(email: Email): Promise<User | null>
+      +findByUsername(username: Username): Promise<User | null>
+      +findByIdentifier(identifier: string): Promise<User | null>
+      +save(user: User): Promise<void>
+    }
+
+    class UserMapper <<Mapper>> {
+      {static} +toDomain(entity: UserOrmEntity): User
+      {static} +toPersistence(user: User): UserOrmEntity
+    }
+
+    class BcryptPasswordHasher <<Adapter>> {
+      +hash(plainPassword: string): Promise<string>
+      +verify(plainPassword: string, passwordHash: string): Promise<boolean>
+    }
+
+    class JwtTokenService <<Adapter>> {
+      +issueAccessToken(payload: TokenPayload): Promise<IssuedToken>
+      +verifyAccessToken(token: string): Promise<TokenPayload>
+    }
+  }
+
+  package "progress/infrastructure/out" as ProgressInfraOut {
+    class PostgresPlayerProgressRepository <<Adapter>> {
+      +findByUserAndGame(userId: UserId, gameId: GameId): Promise<PlayerProgress | null>
+      +findAllByUser(userId: UserId): Promise<PlayerProgress[]>
+      +syncInTransaction(userId: UserId, gameId: GameId, mergeFn: (current: PlayerProgress) => PlayerProgress): Promise<PlayerProgress>
+    }
+
+    class PostgresLeaderboardQueryAdapter <<Adapter>> {
+      +queryLeaderboard(params: LeaderboardQueryParams): Promise<LeaderboardQueryResult>
+    }
+
+    class ProgressMapper <<Mapper>> {
+      {static} +toDomain(progressRow: PlayerProgressOrmEntity, levelRecordRows: readonly PlayerLevelRecordOrmEntity[]): PlayerProgress
+      {static} +toPersistence(progress: PlayerProgress): (progressRow: PlayerProgressOrmEntity, levelRecordRows: PlayerLevelRecordOrmEntity[])
+    }
+  }
+
+  package "levels/infrastructure/out" as LevelsInfraOut {
+    class PostgresLevelRepository <<Adapter>> {
+      +findByGameIdOrdered(gameId: GameId): Promise<LevelDefinition[]>
+      +findByKey(gameId: GameId, levelNumber: number): Promise<LevelDefinition | null>
+      +save(level: LevelDefinition): Promise<void>
+      +saveIfNotExists(level: LevelDefinition): Promise<boolean>
+    }
+
+    class LevelMapper <<Mapper>> {
+      {static} +toDomain(orm: LevelOrmEntity): LevelDefinition
+      {static} +toPersistence(level: LevelDefinition): LevelOrmEntity
+    }
+  }
+
+  note as SupportUtilitiesNote
+    **Cross-Cutting & Utility Support (Omitted for Readability):**
+    - **Utility Driven Ports (`shared/ports/out`):** `IClock`, `IIdGenerator`, `ILoggerPort`, `IMetricsPort`, `IAuditPort`
+    - **Utility Adapters (`shared/infrastructure`):** `HealthController`, `SystemClock`, `CryptoUuidGenerator`,
+      `NestLoggerAdapter`, `InMemoryMetricsAdapter`, `AuditLoggerAdapter`
+    - **Seeders & AOP Error (`infrastructure/out`, `aop`):** `AdminBootstrapSeeder`, `HexaFitLevelsSeeder`, `UnexpectedApplicationError`
+  end note
+}
+
+' ============================================================================
+' RELATIONSHIPS — INWARD HEXAGONAL DEPENDENCIES & DDD ASSOCIATIONS
+' ============================================================================
+
+' --- 1. Primary Adapters (Zone 4) -> Driving Ports (Zone 2a) & Guards ---
+AuthController --> IRegisterUserUseCase
+AuthController --> ILoginUserUseCase
+AuthController --> ILogoutUserUseCase
+AuthController ..> JwtAuthGuard
+
+ProgressController --> ISyncProgressUseCase
+ProgressController --> IGetPlayerProgressUseCase
+ProgressController ..> JwtAuthGuard
+
+LeaderboardController --> IGetLeaderboardUseCase
+LeaderboardController ..> JwtAuthGuard
+
+LevelsController --> IListLevelsUseCase
+LevelsController --> IPublishLevelUseCase
+LevelsController --> IUpdateLevelUseCase
+LevelsController ..> JwtAuthGuard
+LevelsController ..> RolesGuard
+
+JwtAuthGuard --> ITokenService
+RolesGuard ..> UserRole
+DomainExceptionFilter ..> DomainError
+
+' --- 2. Named Driving Ports specialize IUseCase<TCommand, TResult> ---
+IRegisterUserUseCase --|> IUseCase
+ILoginUserUseCase --|> IUseCase
+ILogoutUserUseCase --|> IUseCase
+ISyncProgressUseCase --|> IUseCase
+IGetPlayerProgressUseCase --|> IUseCase
+IGetLeaderboardUseCase --|> IUseCase
+IListLevelsUseCase --|> IUseCase
+IPublishLevelUseCase --|> IUseCase
+IUpdateLevelUseCase --|> IUseCase
+
+' --- 3. AOP Decorators (Zone 3) implement & wrap IUseCase<TCommand, TResult> ---
+ErrorHandlingUseCaseDecorator .up.|> IUseCase
+LoggingUseCaseDecorator .up.|> IUseCase
+MetricsUseCaseDecorator .up.|> IUseCase
+AuditUseCaseDecorator .up.|> IUseCase
+
+ErrorHandlingUseCaseDecorator o--> "1" IUseCase : inner
+LoggingUseCaseDecorator o--> "1" IUseCase : inner
+MetricsUseCaseDecorator o--> "1" IUseCase : inner
+AuditUseCaseDecorator o--> "1" IUseCase : inner
+
+' --- 4. Concrete Use Cases (Zone 3) implement Driving Ports (Zone 2a) ---
+RegisterUserUseCase .up.|> IRegisterUserUseCase
+LoginUserUseCase .up.|> ILoginUserUseCase
+LogoutUserUseCase .up.|> ILogoutUserUseCase
+
+SyncProgressUseCase .up.|> ISyncProgressUseCase
+GetPlayerProgressUseCase .up.|> IGetPlayerProgressUseCase
+GetLeaderboardUseCase .up.|> IGetLeaderboardUseCase
+
+ListLevelsUseCase .up.|> IListLevelsUseCase
+PublishLevelUseCase .up.|> IPublishLevelUseCase
+UpdateLevelUseCase .up.|> IUpdateLevelUseCase
+
+' --- 5. Concrete Use Cases (Zone 3) -> Core Domain (Zone 1) & Driven Ports (Zone 2b) ---
+RegisterUserUseCase --> IUserRepository
+RegisterUserUseCase --> IPasswordHasher
+RegisterUserUseCase --> ITokenService
+RegisterUserUseCase ..> User
+
+LoginUserUseCase --> IUserRepository
+LoginUserUseCase --> IPasswordHasher
+LoginUserUseCase --> ITokenService
+LoginUserUseCase ..> User
+
+SyncProgressUseCase --> IPlayerProgressRepository
+SyncProgressUseCase --> GameVariantRegistry
+SyncProgressUseCase ..> PlayerProgress
+
+GetPlayerProgressUseCase --> IPlayerProgressRepository
+GetPlayerProgressUseCase --> GameVariantRegistry
+GetPlayerProgressUseCase ..> ProgressFactory
+
+GetLeaderboardUseCase --> ILeaderboardQueryPort
+GetLeaderboardUseCase --> GameVariantRegistry
+GetLeaderboardUseCase ..> LeaderboardEntry
+
+ListLevelsUseCase --> ILevelRepository
+ListLevelsUseCase --> GameVariantRegistry
+ListLevelsUseCase ..> LevelDefinition
+
+PublishLevelUseCase --> ILevelRepository
+PublishLevelUseCase --> GameVariantRegistry
+PublishLevelUseCase ..> LevelDefinition
+
+UpdateLevelUseCase --> ILevelRepository
+UpdateLevelUseCase --> GameVariantRegistry
+UpdateLevelUseCase ..> LevelDefinition
+
+' --- 6. Core Domain internal compositions, policies & identity-only references ---
+GameVariantRegistry *-- "1..*" GameVariantDescriptor
+GameVariantDescriptor --> "1" GameId
+GameVariantDescriptor o--> "0..1" ILevelConfigValidator
+
+User *-- "1" UserId
+User *-- "1" Username
+User *-- "1" Email
+User *-- "1" UserRole
+
+PlayerProgress --> "1" UserId : identity ref only
+PlayerProgress --> "1" GameId
+PlayerProgress *-- "1" Score : bestScore
+PlayerProgress *-- "0..*" LevelRecord : levelRecords
+PlayerProgress ..> GameVariantDescriptor : checks variant mode
+
+LevelRecord *-- "1" LevelNumber
+LevelRecord *-- "1" Stars
+LevelRecord *-- "1" Score : bestScore
+
+ProgressFactory ..> PlayerProgress : creates zero snapshots
+ProgressFactory ..> GameVariantRegistry
+
+LeaderboardTieBreakerPolicy ..> LeaderboardEntry : ranks (score > 0)
+LeaderboardTieBreakerPolicy ..> Score
+LeaderboardEntry --> "1" UserId
+LeaderboardEntry *-- "1" Score
+
+LevelDefinition --> "1" GameId
+LevelDefinition *-- "1" Difficulty
+LevelDefinition *-- "1" LevelVersion
+LevelDefinition ..> GameVariantRegistry : validates via Strategy
+
+HexaFitLevelValidator .up.|> ILevelConfigValidator
+HexaFitLevelValidator ..> FitLevelConfig : validates
+FitLevelConfig *-- "1..*" Coord : figure & pieces
+
+' --- 7. Secondary Adapters (Zone 5) implement Driven Ports (Zone 2b) INWARD ---
+PostgresUserRepository .up.|> IUserRepository
+PostgresUserRepository ..> UserMapper
+UserMapper ..> User
+BcryptPasswordHasher .up.|> IPasswordHasher
+JwtTokenService .up.|> ITokenService
+
+PostgresPlayerProgressRepository .up.|> IPlayerProgressRepository
+PostgresPlayerProgressRepository ..> ProgressMapper
+ProgressMapper ..> PlayerProgress
+PostgresLeaderboardQueryAdapter .up.|> ILeaderboardQueryPort
+PostgresLeaderboardQueryAdapter ..> LeaderboardEntry
+PostgresLeaderboardQueryAdapter ..> LeaderboardTieBreakerPolicy : mirrors SQL ORDER BY
+
+PostgresLevelRepository .up.|> ILevelRepository
+PostgresLevelRepository ..> LevelMapper
+LevelMapper ..> LevelDefinition
+
+@enduml

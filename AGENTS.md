@@ -28,14 +28,16 @@ Each context is partitioned into five hexagonal zones plus a composition root (`
 
 ---
 
-#### 2. Design patterns (use where they pay off, justify each)
+#### 2. Design patterns (pragmatism over GoF quotas, `ADR-0008`)
 
-Don't add a pattern without a reason. Record the justification in the PR description and the README *Design Patterns* table.
+In this backend repository, **GoF design patterns are NOT mandatory quotas** to be forced into the codebase. The game-engine GoF quota (`Strategy` and `Abstract Factory` for board/rules/pieces) belongs primarily to the client generic game engine (`hexablock-game`). Here, the architectural focus is **5-Zone Modular Hexagonal Architecture + tactical DDD** (`ADR-0005`), and additional GoF patterns are **recommended only when they solve a real problem** of extensibility, object creation, or decoupling (e.g., eliminating `gameId` conditionals or isolating cross-cutting concerns) without over-engineering.
 
-**Mandatory & core backend patterns:**
-- **Strategy & Registry (`GameVariantRegistry`)** — variant-specific progress rules (`ENDLESS` vs `LEVEL_BASED`), leaderboard query rules, and level `config` validation (`HexaFitLevelValidator`) are resolved polymorphically by `GameId` (`ADR-0003`, `ADR-0005`).
+Don't add a pattern without a reason, and do not refactor working code or invent classes just to satisfy a pattern checklist. Record the justification for patterns in use in the PR description and the README *Design Patterns* table.
+
+**Core backend patterns that already provide real value:**
+- **Adapter / Repository & Mapper** — wrapping PostgreSQL 16 persistence (`*OrmEntity` + `*Mapper` + `Postgres*Repository`), password hashing (`bcryptjs`), and JWT signing (`@nestjs/jwt`) behind Driven Ports.
 - **Decorator / Proxy (AOP)** — cross-cutting concerns over Driving Ports (`ErrorHandlingUseCaseDecorator`, `LoggingUseCaseDecorator`, `MetricsUseCaseDecorator`, `AuditUseCaseDecorator`) wired via `provideUseCaseWithAop` without external AOP libraries (`RNF-08`).
-- **Adapter / Mapper** — wrapping PostgreSQL 16 persistence (`*OrmEntity` + `*Mapper`), password hashing (`bcryptjs`), and JWT signing (`@nestjs/jwt`) behind Driven Ports.
+- **Strategy / Registry (`GameVariantRegistry`) & Factory** — used **only where they simplify variant-agnostic code without over-engineering** (e.g., resolving `ENDLESS` vs `LEVEL_BASED` rules and `ILevelConfigValidator` polymorphically by `GameId`), rather than forcing `Abstract Factory` or `Builder` hierarchies where a descriptor/validator suffices (`ADR-0008`).
 - **Object Mother & Testing API** — 3-level test architecture (`*.spec.ts` -> `*TestingApi` -> `*Mother`) isolating living specifications from technical setup.
 - Don't force Singleton: prefer scoped DI via NestJS providers wired in module composition roots.
 

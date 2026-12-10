@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-backend — HexaBlock Suite Backend (NestJS REST API)
 **Course:** Desarrollo de Software NRC 15671
-**Last updated:** 2026-12-04
+**Last updated:** 2026-12-09
 
 ---
 
@@ -12,6 +12,7 @@
 | ----------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Antigravity | Gemini 4 Argon (High)   | Extract shared project skills/specifications from the client repo and adapt Clean Architecture, ADR, CI, and testing docs for the NestJS backend.                   |
 | Antigravity | Gemini 4 Argon (Medium) | Scaffold the NestJS + TypeScript project under Clean Architecture layers, configure Commitlint/Husky, ESLint/Prettier, Jest/Supertest suites, and verify CI checks. |
+| Antigravity | Gemini 4 Carbon (Medium) | Document ADR-0008 pattern pragmatism, refine testing architecture standards, author PlantUML class/ER/extensibility diagrams, and organize branch commits.          |
 
 ---
 
@@ -81,3 +82,19 @@
 **Team modifications:** None.
 
 **Lessons learned:** Parameterizing every use case and repository by `GameId` and `GameVariantRegistry` lets a synthetic 4th variant flow through progress sync, leaderboards, and level validation without touching any use case, controller, or PostgreSQL table.
+
+### Entry 004 — Document ADR-0008 pattern pragmatism, testing standards, and PlantUML class/ER/extensibility diagrams
+
+**Task:** Record `ADR-0008` establishing Hexagonal + tactical DDD pragmatism over forced GoF quotas in the backend, update `AGENTS.md`, `docs/adr/0003-generic-gameid-and-level-schema.md`, `docs/adr/README.md`, and `docs/TESTING_ARCHITECTURE.md`, add the Windows PlantUML CLI anti-hang rule, and export complete class, PostgreSQL 16 ER, and variant-extensibility diagrams under `docs/diagrams/`.
+
+**Session Prompts (paraphrase):** "Document ADR-0008 clarifying pragmatic design pattern usage in the backend, refine `TESTING_ARCHITECTURE.md`, generate and export `class-diagram`, `database-er`, and `extensibility` PlantUML diagrams without CLI hangs on Windows, and save all changes into granular Conventional Commits for GitHub."
+
+**Result obtained:**
+
+- Added `docs/adr/0008-backend-patterns-pragmatism-over-gof-quotas.md` and updated `docs/adr/0003-generic-gameid-and-level-schema.md`, `docs/adr/README.md`, and `AGENTS.md` to align design-pattern expectations with 5-Zone Modular Hexagonal Architecture + tactical DDD.
+- Updated `docs/TESTING_ARCHITECTURE.md` with explicit Red-Green-Refactor TDD discipline, `PlayerProgress` Aggregate Root naming, and SQL-vs-domain leaderboard tie-breaker parity.
+- Added `docs/diagrams/class-diagram.{puml,svg,pdf}`, `docs/diagrams/database-er.{puml,svg}`, `docs/diagrams/extensibility.{puml,svg}`, and `.agents/rules/plantuml-export.md`.
+
+**Team modifications:** Requested saving all pending changes on a compliant branch in granular English Conventional Commits ready for GitHub push and merge review.
+
+**Lessons learned:** Invoking the JDK binary directly with headless flags avoids Windows `javapath` sandbox hangs when exporting `.puml` diagrams to `.svg`, keeping editable diagram sources and rendered assets synchronized in version control.

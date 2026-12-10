@@ -6,11 +6,13 @@ import { configureApp } from '../../src/main';
 import {
   createLevelsVariantRegistry,
   Difficulty,
+  FitLevelConfig,
+  HexaFitLevelConfigParser,
   LevelDefinition,
   LevelVersion,
 } from '../../src/modules/levels/core/domain';
 import { LevelMapper } from '../../src/modules/levels/infrastructure/out';
-import { LEVEL_REPOSITORY_PORT, ILevelRepository } from '../../src/modules/levels/ports/out';
+import { ILevelRepository, LEVEL_REPOSITORY_PORT } from '../../src/modules/levels/ports/out';
 import { GameId } from '../../src/shared/core/domain';
 import { ITokenService, TOKEN_SERVICE_PORT } from '../../src/shared/ports/out';
 import { truncatePublicTables } from '../_support/truncate-tables';
@@ -20,6 +22,7 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
   let levelRepository: ILevelRepository;
   let tokenService: ITokenService;
   const registry = createLevelsVariantRegistry();
+  const fitParser = new HexaFitLevelConfigParser();
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -64,36 +67,45 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
     }
   });
 
-  function buildLevel(levelNumber: number, difficulty: 'EASY' | 'MEDIUM' | 'HARD', version = 1) {
+  function rawFitConfig(parMoves = 2) {
+    return {
+      figure: {
+        cells: [
+          { q: 0, r: 0 },
+          { q: 1, r: 0 },
+          { q: 0, r: 1 },
+        ],
+      },
+      pieces: [
+        {
+          pieceId: 'p1',
+          cells: [
+            { q: 0, r: 0 },
+            { q: 1, r: 0 },
+          ],
+        },
+        {
+          pieceId: 'p2',
+          cells: [{ q: 0, r: 1 }],
+        },
+      ],
+      parMoves,
+    };
+  }
+
+  function buildLevel(
+    levelNumber: number,
+    difficulty: 'EASY' | 'MEDIUM' | 'HARD',
+    version = 1,
+    parMoves = 2,
+  ): LevelDefinition<FitLevelConfig> {
     return LevelDefinition.create(
       {
         gameId: GameId.HEXA_FIT,
         levelNumber,
         difficulty: Difficulty.of(difficulty),
         version: LevelVersion.of(version),
-        config: {
-          figure: {
-            cells: [
-              { q: 0, r: 0 },
-              { q: 1, r: 0 },
-              { q: 0, r: 1 },
-            ],
-          },
-          pieces: [
-            {
-              pieceId: 'p1',
-              cells: [
-                { q: 0, r: 0 },
-                { q: 1, r: 0 },
-              ],
-            },
-            {
-              pieceId: 'p2',
-              cells: [{ q: 0, r: 1 }],
-            },
-          ],
-          parMoves: 2,
-        },
+        config: fitParser.parse(rawFitConfig(parMoves)),
         updatedAt: new Date('2026-12-04T12:00:00.000Z'),
       },
       registry,
@@ -105,15 +117,18 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
     const original = buildLevel(7, 'MEDIUM', 3);
 
     // When
-    const orm = LevelMapper.toPersistence(original);
+    const orm = LevelMapper.toPersistence(original, registry);
     await levelRepository.save(original);
     const loaded = await levelRepository.findByKey(GameId.HEXA_FIT, 7);
 
     // Then
     expect(orm.gameId).toBe('hexa_fit');
     expect(orm.levelNumber).toBe(7);
+    expect(orm.config).toEqual(rawFitConfig(2));
     expect(loaded).not.toBeNull();
-    expect(loaded!.toSnapshot()).toEqual(original.toSnapshot());
+    expect(loaded!.config).toBeInstanceOf(FitLevelConfig);
+    expect(loaded!.config.kind).toBe('hexa_fit');
+    expect(loaded).toEqual(original);
   });
 
   it('should_return_ordered_levels_and_support_weak_etag_304_when_called_without_jwt', async () => {
@@ -175,7 +190,7 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
       gameId: 'hexa_fit',
       levelNumber: 16,
       difficulty: 'MEDIUM',
-      config: buildLevel(16, 'MEDIUM').config,
+      config: rawFitConfig(2),
     };
 
     // When
@@ -195,6 +210,7 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
       levelNumber: 16,
       difficulty: 'MEDIUM',
       version: 1,
+      config: rawFitConfig(2),
     });
     expect(dupRes.status).toBe(409);
     expect(dupRes.body.code).toBe('DUPLICATE_LEVEL_NUMBER');
@@ -207,7 +223,7 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
       gameId: 'hexa_fit',
       levelNumber: 17,
       difficulty: 'EASY',
-      config: buildLevel(17, 'EASY').config,
+      config: rawFitConfig(2),
     };
 
     // When
@@ -265,7 +281,7 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
         gameId: 'hexa_lines',
         levelNumber: 1,
         difficulty: 'EASY',
-        config: buildLevel(1, 'EASY').config,
+        config: rawFitConfig(2),
       });
 
     // Then
@@ -292,10 +308,7 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
     const initialListRes = await request(app.getHttpServer()).get('/api/v1/levels?gameId=hexa_fit');
     const initialEtag = initialListRes.headers.etag as string;
 
-    const updatedConfig = {
-      ...buildLevel(1, 'HARD').config,
-      parMoves: 5,
-    };
+    const updatedConfig = rawFitConfig(5);
 
     // When
     const updateRes = await request(app.getHttpServer())
@@ -357,7 +370,7 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
       .set('Authorization', `Bearer ${adminToken}`)
       .send({
         difficulty: 'HARD',
-        config: buildLevel(1, 'HARD').config,
+        config: rawFitConfig(2),
       });
 
     // Then

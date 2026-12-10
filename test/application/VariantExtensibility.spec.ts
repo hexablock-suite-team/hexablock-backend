@@ -4,15 +4,66 @@ import {
 } from '../../src/shared/core/domain';
 import { VariantExtensibilityTestingApi } from '../_support/api/VariantExtensibilityTestingApi';
 
-describe('OCP 4th-Variant Extensibility Proof (RNF-01)', () => {
+describe('OCP 4th-Variant Extensibility Proof (RNF-01, P0-4, P1-4, P2-3)', () => {
   let api: VariantExtensibilityTestingApi;
 
   beforeEach(() => {
     api = new VariantExtensibilityTestingApi();
   });
 
-  afterEach(() => {
-    api.cleanup();
+  it('should_support_fake_sort_levels_progress_and_leaderboard_when_fourth_variant_parser_is_registered', async () => {
+    // Given
+    api
+      .givenFakeSortVariant()
+      .givenPlayer('00000000-0000-4000-8000-000000000001', 'alice', 'alice@example.com')
+      .givenPlayer('00000000-0000-4000-8000-000000000002', 'bob', 'bob@example.com');
+
+    // When
+    await api.whenPublishingLevel(1, { tubeCount: 5, colorCount: 4 });
+    await api.whenUpdatingLevel(1, 'HARD', { tubeCount: 6, colorCount: 5 });
+    await api.whenListingLevels();
+    await api.whenSyncingProgress({
+      userId: '00000000-0000-4000-8000-000000000001',
+      levelRecords: [{ levelNumber: 1, stars: 3, bestScore: 800, fewestMoves: 12 }],
+    });
+    await api.whenSyncingProgress({
+      userId: '00000000-0000-4000-8000-000000000002',
+      levelRecords: [{ levelNumber: 1, stars: 2, bestScore: 550, fewestMoves: 16 }],
+    });
+    await api.whenQueryingLeaderboard('00000000-0000-4000-8000-000000000002', 1);
+
+    // Then
+    api
+      .thenPublishedLevelShouldHaveVersion(1)
+      .thenUpdatedLevelShouldMatch({
+        gameId: 'fake_sort',
+        levelNumber: 1,
+        difficulty: 'HARD',
+        version: 2,
+        config: { tubeCount: 6, colorCount: 5 },
+      })
+      .thenListedLevelsShouldHaveCountAndEtag(1, 'W/"levels-fake_sort-1-2"')
+      .thenSyncedProgressShouldHaveBestScore(550)
+      .thenLeaderboardShouldRank([
+        { rank: 1, username: 'alice', score: 800 },
+        { rank: 2, username: 'bob', score: 550 },
+      ]);
+    await api.thenStoredLevelShouldHaveTypedConfig(1, {
+      kind: 'fake_sort',
+      tubeCount: 6,
+      colorCount: 5,
+    });
+  });
+
+  it('should_reject_invalid_fake_sort_config_when_fourth_variant_parser_fails_validation', async () => {
+    // Given
+    api.givenFakeSortVariant();
+
+    // When
+    await api.whenPublishingLevel(1, { tubeCount: 4, colorCount: 4 });
+
+    // Then
+    api.thenShouldFailWith(ValidationDomainError, 'VALIDATION_ERROR');
   });
 
   it('should_support_levels_progress_and_leaderboard_when_synthetic_level_based_variant_is_registered', async () => {
@@ -51,7 +102,7 @@ describe('OCP 4th-Variant Extensibility Proof (RNF-01)', () => {
       ]);
   });
 
-  it('should_reject_invalid_level_config_when_synthetic_variant_validator_fails', async () => {
+  it('should_reject_invalid_level_config_when_synthetic_variant_parser_fails', async () => {
     // Given
     api.givenSyntheticVariant({
       rawGameId: 'hexa_custom_test',

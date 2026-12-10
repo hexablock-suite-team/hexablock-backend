@@ -3,7 +3,7 @@ import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/main';
-import { FitLevelConfig, HexaFitLevelValidator } from '../../src/modules/levels/core/domain';
+import { FitLevelConfig, HexaFitLevelConfigParser } from '../../src/modules/levels/core/domain';
 import { HexaFitLevelsSeeder } from '../../src/modules/levels/infrastructure/out';
 import { truncatePublicTables } from '../_support/truncate-tables';
 
@@ -61,7 +61,7 @@ describe('HexaFitLevelsSeeder Integration (Supertest + PostgreSQL 16)', () => {
       await truncatePublicTables(app);
       process.env.SEED_ON_BOOT = 'true';
       const seeder = app.get(HexaFitLevelsSeeder);
-      const validator = new HexaFitLevelValidator();
+      const parser = new HexaFitLevelConfigParser();
 
       // When
       await seeder.seed();
@@ -91,10 +91,11 @@ describe('HexaFitLevelsSeeder Integration (Supertest + PostgreSQL 16)', () => {
         expect(level.version).toBe(1);
         expect(seenLevelNumbers.has(level.levelNumber)).toBe(false);
         seenLevelNumbers.add(level.levelNumber);
-        expect(() => validator.validate(level.config)).not.toThrow();
 
         // Verify exact tileability: all piece cells partition figure.cells cleanly
-        const parsed = FitLevelConfig.fromRaw(level.config);
+        const parsed = parser.parse(level.config);
+        expect(parsed).toBeInstanceOf(FitLevelConfig);
+        expect(parsed.kind).toBe('hexa_fit');
         const figureKeys = new Set(parsed.figure.cells.map((c) => c.key()));
         const coveredKeys = new Set<string>();
         for (const piece of parsed.pieces) {

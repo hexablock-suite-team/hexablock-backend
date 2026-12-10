@@ -2,13 +2,11 @@ import {
   PublishLevelUseCase,
   UpdateLevelUseCase,
 } from '../../../src/modules/levels/core/application';
-import {
-  createLevelsVariantRegistry,
-  LevelDefinitionSnapshot,
-} from '../../../src/modules/levels/core/domain';
+import { createLevelsVariantRegistry } from '../../../src/modules/levels/core/domain';
 import {
   IPublishLevelUseCase,
   IUpdateLevelUseCase,
+  LevelDefinitionSnapshot,
   PublishLevelCommand,
   UpdateLevelCommand,
 } from '../../../src/modules/levels/ports/in';

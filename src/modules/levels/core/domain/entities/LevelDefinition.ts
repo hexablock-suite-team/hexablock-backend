@@ -1,43 +1,34 @@
 import {
-  ActiveGameIdLiteral,
   GameId,
   GameVariantRegistry,
   InvalidLevelConfigError,
+  VariantLevelConfig,
 } from '../../../../../shared/core/domain';
-import { Difficulty, DifficultyLiteral } from '../value-objects/Difficulty';
+import { Difficulty } from '../value-objects/Difficulty';
 import { LevelVersion } from '../value-objects/LevelVersion';
 
-export interface LevelDefinitionProps {
+export interface LevelDefinitionProps<TConfig extends VariantLevelConfig = VariantLevelConfig> {
   readonly gameId: GameId;
   readonly levelNumber: number;
   readonly difficulty: Difficulty;
   readonly version: LevelVersion;
-  readonly config: Record<string, unknown>;
+  readonly config: TConfig;
   readonly updatedAt: Date;
 }
 
-export interface LevelDefinitionSnapshot {
-  readonly gameId: ActiveGameIdLiteral;
-  readonly levelNumber: number;
-  readonly difficulty: DifficultyLiteral;
-  readonly version: number;
-  readonly config: Record<string, unknown>;
-}
-
 /**
- * `LevelDefinition` Aggregate Root (`RF-013`, `UC-019`, `ADR-0005`).
- * Generic over `GameId`; variant-specific `config` validation is delegated to
- * the `ILevelConfigValidator` registered in `GameVariantRegistry`.
+ * Bounded-generic `LevelDefinition` Aggregate Root (`RF-013`, `UC-019`, `ADR-0005`, `P0-4`, `P2-3`).
+ * Generic over `TConfig extends VariantLevelConfig`; holds strongly-typed domain config VOs only.
  */
-export class LevelDefinition {
+export class LevelDefinition<TConfig extends VariantLevelConfig = VariantLevelConfig> {
   public readonly gameId: GameId;
   public readonly levelNumber: number;
   public readonly difficulty: Difficulty;
   public readonly version: LevelVersion;
-  public readonly config: Record<string, unknown>;
+  public readonly config: TConfig;
   public readonly updatedAt: Date;
 
-  private constructor(props: LevelDefinitionProps) {
+  private constructor(props: LevelDefinitionProps<TConfig>) {
     this.gameId = props.gameId;
     this.levelNumber = props.levelNumber;
     this.difficulty = props.difficulty;
@@ -47,40 +38,40 @@ export class LevelDefinition {
     Object.freeze(this);
   }
 
-  public static create(
-    props: LevelDefinitionProps,
+  public static create<TConfig extends VariantLevelConfig = VariantLevelConfig>(
+    props: LevelDefinitionProps<TConfig>,
     variantRegistry: GameVariantRegistry,
-  ): LevelDefinition {
-    const descriptor = variantRegistry.assertSupportsLevels(props.gameId);
+  ): LevelDefinition<TConfig> {
+    variantRegistry.assertSupportsLevels(props.gameId);
     if (!Number.isInteger(props.levelNumber) || props.levelNumber < 1) {
       throw new InvalidLevelConfigError(
         `levelNumber must be an integer >= 1; received ${String(props.levelNumber)}.`,
       );
     }
-    descriptor.levelConfigValidator?.validate(props.config);
-    return new LevelDefinition(props);
+    return new LevelDefinition<TConfig>(props);
   }
 
-  public static rehydrate(props: LevelDefinitionProps): LevelDefinition {
+  public static rehydrate<TConfig extends VariantLevelConfig = VariantLevelConfig>(
+    props: LevelDefinitionProps<TConfig>,
+  ): LevelDefinition<TConfig> {
     if (!Number.isInteger(props.levelNumber) || props.levelNumber < 1) {
       throw new InvalidLevelConfigError(
         `levelNumber must be an integer >= 1; received ${String(props.levelNumber)}.`,
       );
     }
-    return new LevelDefinition(props);
+    return new LevelDefinition<TConfig>(props);
   }
 
   public update(
     params: {
       readonly difficulty: Difficulty;
-      readonly config: Record<string, unknown>;
+      readonly config: TConfig;
       readonly updatedAt: Date;
     },
     variantRegistry: GameVariantRegistry,
-  ): LevelDefinition {
-    const descriptor = variantRegistry.assertSupportsLevels(this.gameId);
-    descriptor.levelConfigValidator?.validate(params.config);
-    return new LevelDefinition({
+  ): LevelDefinition<TConfig> {
+    variantRegistry.assertSupportsLevels(this.gameId);
+    return new LevelDefinition<TConfig>({
       gameId: this.gameId,
       levelNumber: this.levelNumber,
       difficulty: params.difficulty,
@@ -88,15 +79,5 @@ export class LevelDefinition {
       config: params.config,
       updatedAt: params.updatedAt,
     });
-  }
-
-  public toSnapshot(): LevelDefinitionSnapshot {
-    return {
-      gameId: this.gameId.value,
-      levelNumber: this.levelNumber,
-      difficulty: this.difficulty.value,
-      version: this.version.value,
-      config: this.config,
-    };
   }
 }

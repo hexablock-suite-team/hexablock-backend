@@ -3,15 +3,17 @@ import {
   ForbiddenRoleError,
   GameId,
   GameVariantRegistry,
+  VariantLevelConfig,
 } from '../../../../shared/core/domain';
 import { IClock } from '../../../../shared/ports/out';
-import { Difficulty, LevelDefinition, LevelDefinitionSnapshot, LevelVersion } from '../domain';
-import { IPublishLevelUseCase, PublishLevelCommand } from '../../ports/in';
+import { IPublishLevelUseCase, LevelDefinitionSnapshot, PublishLevelCommand } from '../../ports/in';
 import { ILevelRepository } from '../../ports/out';
+import { Difficulty, LevelDefinition, LevelVersion } from '../domain';
+import { toLevelDefinitionSnapshot } from './LevelSnapshotMapper';
 
 /**
  * Publishes a new `LevelDefinition` at `version = 1` for a level-based `GameVariant` (`UC-019` Write).
- * Enforces `ADMIN` role, variant capability, and structural config validation before persisting.
+ * Enforces `ADMIN` role, variant capability, and bounded-generic config parsing before persisting.
  */
 export class PublishLevelUseCase implements IPublishLevelUseCase {
   constructor(
@@ -26,15 +28,17 @@ export class PublishLevelUseCase implements IPublishLevelUseCase {
     }
 
     const gameId = GameId.of(command.gameId);
+    const parser = this.variantRegistry.getRequiredLevelConfigParser(gameId);
     const difficulty = Difficulty.of(command.difficulty);
+    const parsedConfig = parser.parse(command.config);
 
-    const level = LevelDefinition.create(
+    const level: LevelDefinition<VariantLevelConfig> = LevelDefinition.create(
       {
         gameId,
         levelNumber: command.levelNumber,
         difficulty,
         version: LevelVersion.initial(),
-        config: command.config,
+        config: parsedConfig,
         updatedAt: this.clock.now(),
       },
       this.variantRegistry,
@@ -45,6 +49,6 @@ export class PublishLevelUseCase implements IPublishLevelUseCase {
       throw new DuplicateLevelNumberError(gameId.value, command.levelNumber);
     }
 
-    return level.toSnapshot();
+    return toLevelDefinitionSnapshot(level, parser);
   }
 }

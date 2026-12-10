@@ -1,6 +1,7 @@
 import { GameId, GameVariantRegistry } from '../../../../shared/core/domain';
 import { IListLevelsUseCase, ListLevelsCommand, ListLevelsResult } from '../../ports/in';
 import { ILevelRepository } from '../../ports/out';
+import { toLevelDefinitionSnapshot } from './LevelSnapshotMapper';
 
 /**
  * Queries the active level catalog for a level-based `GameVariant` (`UC-019` Read).
@@ -15,7 +16,7 @@ export class ListLevelsUseCase implements IListLevelsUseCase {
 
   public async execute(command: ListLevelsCommand): Promise<ListLevelsResult> {
     const gameId = GameId.of(command.gameId);
-    this.variantRegistry.assertSupportsLevels(gameId);
+    const parser = this.variantRegistry.getRequiredLevelConfigParser(gameId);
 
     const levels = await this.levelRepository.findByGameIdOrdered(gameId);
     const maxVersion = levels.reduce((max, level) => Math.max(max, level.version.value), 0);
@@ -23,7 +24,7 @@ export class ListLevelsUseCase implements IListLevelsUseCase {
 
     return {
       gameId: gameId.value,
-      levels: levels.map((level) => level.toSnapshot()),
+      levels: levels.map((level) => toLevelDefinitionSnapshot(level, parser)),
       etag,
     };
   }

@@ -1,4 +1,8 @@
-import { InvalidLevelAreaError, InvalidLevelConfigError } from '../../../../../shared/core/domain';
+import {
+  InvalidLevelAreaError,
+  InvalidLevelConfigError,
+  VariantLevelConfig,
+} from '../../../../../shared/core/domain';
 import { Coord, CoordLiteral } from './Coord';
 
 export interface FitFigure {
@@ -10,14 +14,14 @@ export interface FitPiece {
   readonly cells: readonly Coord[];
 }
 
-export interface FitLevelConfigLiteral {
+export type FitLevelConfigLiteral = {
   readonly figure: { readonly cells: readonly CoordLiteral[] };
   readonly pieces: readonly {
     readonly pieceId: string;
     readonly cells: readonly CoordLiteral[];
   }[];
   readonly parMoves?: number;
-}
+};
 
 function parseUniqueCoordList(rawCells: unknown, context: string): readonly Coord[] {
   if (!Array.isArray(rawCells) || rawCells.length === 0) {
@@ -43,7 +47,8 @@ function parseUniqueCoordList(rawCells: unknown, context: string): readonly Coor
 /**
  * Validated `hexa_fit` level payload (`Shape` `figure.cells` + `Piece` `pieces[].cells`).
  */
-export class FitLevelConfig {
+export class FitLevelConfig implements VariantLevelConfig {
+  public readonly kind = 'hexa_fit' as const;
   public readonly figure: FitFigure;
   public readonly pieces: readonly FitPiece[];
   public readonly parMoves?: number;

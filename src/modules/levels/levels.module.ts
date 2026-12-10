@@ -9,19 +9,17 @@ import { createLevelsVariantRegistry } from './core/domain';
 import { LevelsController } from './infrastructure/in';
 import { HexaFitLevelsSeeder, LevelOrmEntity, PostgresLevelRepository } from './infrastructure/out';
 import { LIST_LEVELS_USE_CASE, PUBLISH_LEVEL_USE_CASE, UPDATE_LEVEL_USE_CASE } from './ports/in';
-import { ILevelRepository, LEVEL_REPOSITORY_PORT } from './ports/out';
-
-const LEVELS_VARIANT_REGISTRY = Symbol('LEVELS_VARIANT_REGISTRY');
+import { ILevelRepository, LEVEL_REPOSITORY_PORT, LEVELS_VARIANT_REGISTRY } from './ports/out';
 
 @Module({
   imports: [TypeOrmModule.forFeature([LevelOrmEntity]), IdentityModule],
   controllers: [LevelsController],
   providers: [
-    { provide: LEVEL_REPOSITORY_PORT, useClass: PostgresLevelRepository },
     {
       provide: LEVELS_VARIANT_REGISTRY,
       useFactory: (): GameVariantRegistry => createLevelsVariantRegistry(),
     },
+    { provide: LEVEL_REPOSITORY_PORT, useClass: PostgresLevelRepository },
     provideUseCaseWithAop({
       provide: LIST_LEVELS_USE_CASE,
       name: 'ListLevelsUseCase',
@@ -54,6 +52,6 @@ const LEVELS_VARIANT_REGISTRY = Symbol('LEVELS_VARIANT_REGISTRY');
     }),
     HexaFitLevelsSeeder,
   ],
-  exports: [LEVEL_REPOSITORY_PORT, HexaFitLevelsSeeder],
+  exports: [LEVEL_REPOSITORY_PORT, LEVELS_VARIANT_REGISTRY, HexaFitLevelsSeeder],
 })
 export class LevelsModule {}

@@ -1,6 +1,6 @@
 # ADR-0003: Variant-agnostic backend partitioned by `gameId` with a unified level schema
 
-- Status: accepted (wire field names refined by [ADR-0007](0007-progress-leaderboard-levels-contracts-and-concurrency.md))
+- Status: partially superseded by [ADR-0007](0007-progress-leaderboard-levels-contracts-and-concurrency.md) and [ADR-0008](0008-backend-patterns-pragmatism-over-gof-quotas.md) (wire fields refined by ADR-0007; GoF pattern/`LevelDefinitionBuilder` mandates replaced by Hexagonal + DDD pragmatism in ADR-0008)
 - Date: 2026-11-29
 - Requirements: RF-011, RF-012, RF-013, RNF-01, RNF-08
 

@@ -6,9 +6,15 @@ describe('RuntimeConfig (DB_SSL & CORS_ORIGIN hardening)', () => {
   describe('buildTypeOrmOptions', () => {
     const databaseUrl = 'postgres://user:pass@localhost:5432/hexablock';
 
+    function configFrom(values: Record<string, string | undefined>): ConfigService {
+      return {
+        get: <T = unknown>(key: string): T | undefined => values[key] as T | undefined,
+      } as ConfigService;
+    }
+
     it('should_include_ssl_options_when_db_ssl_is_true', () => {
       // Given
-      const config = new ConfigService({
+      const config = configFrom({
         DATABASE_URL: databaseUrl,
         DB_SSL: '  TrUe ',
       });
@@ -26,7 +32,7 @@ describe('RuntimeConfig (DB_SSL & CORS_ORIGIN hardening)', () => {
 
     it('should_omit_ssl_options_when_db_ssl_is_unset', () => {
       // Given
-      const config = new ConfigService({
+      const config = configFrom({
         DATABASE_URL: databaseUrl,
       });
 
@@ -39,7 +45,7 @@ describe('RuntimeConfig (DB_SSL & CORS_ORIGIN hardening)', () => {
 
     it('should_omit_ssl_options_when_db_ssl_is_false', () => {
       // Given
-      const config = new ConfigService({
+      const config = configFrom({
         DATABASE_URL: databaseUrl,
         DB_SSL: 'false',
       });

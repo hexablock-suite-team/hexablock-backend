@@ -9,6 +9,9 @@ export function buildTypeOrmOptions(config: ConfigService): TypeOrmModuleOptions
     throw new Error('DATABASE_URL environment variable is required (PostgreSQL 16).');
   }
 
+  const dbSsl = config.get<string>('DB_SSL');
+  const useSsl = dbSsl !== undefined && dbSsl.trim().toLowerCase() === 'true';
+
   return {
     type: 'postgres',
     url: databaseUrl,
@@ -17,6 +20,7 @@ export function buildTypeOrmOptions(config: ConfigService): TypeOrmModuleOptions
     migrations: [...MIGRATIONS],
     migrationsTableName: 'migrations',
     migrationsRun: config.get<string>('DB_MIGRATIONS_RUN') !== 'false',
+    ...(useSsl ? { ssl: { rejectUnauthorized: false } } : {}),
   };
 }
 

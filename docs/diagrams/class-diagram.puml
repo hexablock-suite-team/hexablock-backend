@@ -59,6 +59,11 @@ package "Zone 4: Infrastructure IN (infrastructure/in — Driving Adapters)" as 
       +canActivate(context: ExecutionContext): Promise<boolean>
     }
 
+    class OptionalJwtAuthGuard <<Adapter>> {
+      -tokenService: ITokenService
+      +canActivate(context: ExecutionContext): Promise<boolean>
+    }
+
     class RolesGuard <<Adapter>> {
       +canActivate(context: ExecutionContext): boolean
     }
@@ -645,7 +650,7 @@ ProgressController --> IGetPlayerProgressUseCase
 ProgressController ..> JwtAuthGuard
 
 LeaderboardController --> IGetLeaderboardUseCase
-LeaderboardController ..> JwtAuthGuard
+LeaderboardController ..> OptionalJwtAuthGuard
 
 LevelsController --> IListLevelsUseCase
 LevelsController --> IPublishLevelUseCase
@@ -654,6 +659,7 @@ LevelsController ..> JwtAuthGuard
 LevelsController ..> RolesGuard
 
 JwtAuthGuard --> ITokenService
+OptionalJwtAuthGuard --> ITokenService
 RolesGuard ..> UserRole
 DomainExceptionFilter ..> DomainError
 

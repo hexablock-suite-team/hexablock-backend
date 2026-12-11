@@ -171,6 +171,40 @@ describe('Leaderboard Query Use Case (Seam 1 — UC-017)', () => {
       .thenCurrentPlayerShouldBe({ rank: 3, username: 'luis', score: 1000 });
   });
 
+  it('should_return_rankings_with_null_current_player_when_queried_by_guest', async () => {
+    // Given: UC-017 guest access (no authenticated callerUserId)
+    const api = new LeaderboardTestingApi()
+      .givenUser({ id: ANA_ID, username: 'ana', email: 'ana@example.com' })
+      .givenUser({ id: CARLOS_ID, username: 'carlos', email: 'carlos@example.com' })
+      .givenEndlessProgress({
+        userId: ANA_ID,
+        gameId: 'hexa_lines',
+        bestScore: 1000,
+        achievedAt: new Date('2026-12-01T10:00:00.000Z'),
+      })
+      .givenEndlessProgress({
+        userId: CARLOS_ID,
+        gameId: 'hexa_lines',
+        bestScore: 1500,
+        achievedAt: new Date('2026-12-01T14:00:00.000Z'),
+      });
+
+    // When
+    await api.whenQueryingLeaderboard({
+      callerUserId: null,
+      gameId: 'hexa_lines',
+    });
+
+    // Then
+    api
+      .thenShouldReturnMetadata({ gameId: 'hexa_lines', levelNumber: null, totalEntries: 2 })
+      .thenEntriesShouldBe([
+        { rank: 1, username: 'carlos', score: 1500 },
+        { rank: 2, username: 'ana', score: 1000 },
+      ])
+      .thenCurrentPlayerShouldBe(null);
+  });
+
   it('should_reject_level_number_on_endless_variant_when_querying_leaderboard', async () => {
     // Given
     const api = new LeaderboardTestingApi();

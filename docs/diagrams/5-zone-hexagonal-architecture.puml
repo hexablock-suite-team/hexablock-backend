@@ -12,7 +12,7 @@ package "Zone 4: Infrastructure IN (Driving Adapters)" #E8F1FA {
   [LeaderboardController\n(/api/v1/leaderboard)]
   [LevelsController\n(/api/v1/levels)]
   [HealthController\n(/api/health)]
-  [JwtAuthGuard / RolesGuard]
+  [JwtAuthGuard / OptionalJwtAuthGuard / RolesGuard]
   [DomainExceptionFilter]
 }
 

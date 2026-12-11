@@ -13,12 +13,16 @@ interface LeaderboardContractFixture {
   endpoints: {
     getGlobalLeaderboard: {
       path: string;
+      auth: string;
       successStatus: number;
+      guestCurrentPlayer: null;
       expectedResponseShape: { requiredKeys: string[]; requiredEntryKeys: string[] };
     };
     getPerLevelLeaderboard: {
       path: string;
+      auth: string;
       successStatus: number;
+      guestCurrentPlayer: null;
       expectedResponseShape: { requiredKeys: string[]; requiredEntryKeys: string[] };
     };
   };
@@ -105,5 +109,29 @@ describe('Leaderboard Client-Backend Contract Fixture (RNF-07, PostgreSQL 16)', 
     for (const key of getPerLevelLeaderboard.expectedResponseShape.requiredEntryKeys) {
       expect(perLevelRes.body.entries[0]).toHaveProperty(key);
     }
+
+    // When: guest queries without Authorization header
+    const guestGlobalRes = await request(app.getHttpServer()).get(getGlobalLeaderboard.path);
+    const guestPerLevelRes = await request(app.getHttpServer()).get(getPerLevelLeaderboard.path);
+
+    // Then: 200 with full contract shape and currentPlayer: null
+    expect(guestGlobalRes.status).toBe(getGlobalLeaderboard.successStatus);
+    for (const key of getGlobalLeaderboard.expectedResponseShape.requiredKeys) {
+      expect(guestGlobalRes.body).toHaveProperty(key);
+    }
+    for (const key of getGlobalLeaderboard.expectedResponseShape.requiredEntryKeys) {
+      expect(guestGlobalRes.body.entries[0]).toHaveProperty(key);
+    }
+    expect(guestGlobalRes.body.currentPlayer).toBe(getGlobalLeaderboard.guestCurrentPlayer);
+
+    expect(guestPerLevelRes.status).toBe(getPerLevelLeaderboard.successStatus);
+    for (const key of getPerLevelLeaderboard.expectedResponseShape.requiredKeys) {
+      expect(guestPerLevelRes.body).toHaveProperty(key);
+    }
+    expect(guestPerLevelRes.body.levelNumber).toBe(1);
+    for (const key of getPerLevelLeaderboard.expectedResponseShape.requiredEntryKeys) {
+      expect(guestPerLevelRes.body.entries[0]).toHaveProperty(key);
+    }
+    expect(guestPerLevelRes.body.currentPlayer).toBe(getPerLevelLeaderboard.guestCurrentPlayer);
   });
 });

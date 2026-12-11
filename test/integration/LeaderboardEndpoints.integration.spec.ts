@@ -50,11 +50,39 @@ describe('Leaderboard HTTP Endpoints & PostgreSQL 16 Queries (Seam 2 — UC-017)
     };
   }
 
-  it('should_require_jwt_authentication_when_querying_leaderboard', async () => {
-    // Given: unauthenticated guest
+  it('should_allow_guest_leaderboard_query_with_null_current_player_when_no_authorization_header_is_sent', async () => {
+    // Given: a registered player has synced a score, and a guest queries without Authorization
+    const ana = await registerAndGetToken('ana_guest_lb', 'ana_guest_lb@example.com');
+    await request(app.getHttpServer())
+      .put('/api/v1/progress/hexa_lines')
+      .set('Authorization', `Bearer ${ana.token}`)
+      .send({ bestScore: 1200 });
 
     // When
     const res = await request(app.getHttpServer()).get('/api/v1/leaderboard?gameId=hexa_lines');
+
+    // Then
+    expect(res.status).toBe(200);
+    expect(res.body.gameId).toBe('hexa_lines');
+    expect(res.body.levelNumber).toBeNull();
+    expect(res.body.totalEntries).toBe(1);
+    expect(res.body.entries).toHaveLength(1);
+    expect(res.body.entries[0]).toMatchObject({
+      rank: 1,
+      userId: ana.userId,
+      username: 'ana_guest_lb',
+      score: 1200,
+    });
+    expect(res.body.currentPlayer).toBeNull();
+  });
+
+  it('should_reject_invalid_or_expired_bearer_token_when_querying_leaderboard', async () => {
+    // Given: an invalid Bearer token is supplied on an optional-auth endpoint
+
+    // When
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/leaderboard?gameId=hexa_lines')
+      .set('Authorization', 'Bearer invalid.token.value');
 
     // Then
     expect(res.status).toBe(401);

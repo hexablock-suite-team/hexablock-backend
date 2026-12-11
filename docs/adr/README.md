@@ -15,5 +15,6 @@ old one and mark the old one `superseded by ADR-NNNN`.
 | [0004](0004-testing-strategy.md) | Hybrid layered testing strategy with in-memory fakes and contract fixtures | partially superseded by [ADR-0006](0006-postgresql-16-only-and-typeorm-migrations.md), [ADR-0007](0007-progress-leaderboard-levels-contracts-and-concurrency.md) |
 | [0005](0005-5-zone-modular-hexagonal-architecture.md) | 5-Zone Modular Hexagonal Architecture across bounded contexts | accepted |
 | [0006](0006-postgresql-16-only-and-typeorm-migrations.md) | PostgreSQL 16 only in backend with explicit TypeORM migrations | accepted |
-| [0007](0007-progress-leaderboard-levels-contracts-and-concurrency.md) | Variant-polymorphic progress, leaderboard, level contracts, and 3-level test architecture | accepted |
+| [0007](0007-progress-leaderboard-levels-contracts-and-concurrency.md) | Variant-polymorphic progress, leaderboard, level contracts, and 3-level test architecture | partially superseded by [ADR-0009](0009-guest-leaderboard-access-and-cloud-deployment.md) |
 | [0008](0008-backend-patterns-pragmatism-over-gof-quotas.md) | Backend design patterns follow Hexagonal + tactical DDD pragmatism rather than GoF quotas | accepted |
+| [0009](0009-guest-leaderboard-access-and-cloud-deployment.md) | Optional-JWT guest leaderboard access and cloud HTTPS deployment readiness | accepted |

@@ -61,7 +61,11 @@ export class InMemoryLeaderboardQueryAdapter implements ILeaderboardQueryPort {
     const ranked = LeaderboardTieBreakerPolicy.rankCandidates(candidates);
     const totalEntries = ranked.length;
     const entries = ranked.slice(params.offset, params.offset + params.limit);
-    const currentPlayer = ranked.find((entry) => entry.userId.equals(params.callerUserId)) ?? null;
+    const callerUserId = params.callerUserId;
+    const currentPlayer =
+      callerUserId !== null
+        ? (ranked.find((entry) => entry.userId.equals(callerUserId)) ?? null)
+        : null;
 
     return {
       totalEntries,

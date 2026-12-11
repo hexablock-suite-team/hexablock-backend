@@ -1,6 +1,6 @@
 # ADR-0007: Variant-polymorphic progress, leaderboard, level contracts, and 3-level test architecture
 
-- Status: accepted
+- Status: partially superseded by [ADR-0009](0009-guest-leaderboard-access-and-cloud-deployment.md)
 - Date: 2026-12-03
 - Supersedes: level wire field names in [ADR-0003](0003-generic-gameid-and-level-schema.md) and `test/adapters/` suite split in [ADR-0004](0004-testing-strategy.md)
 - Requirements: RF-010, RF-011, RF-012, RF-013, RF-014, RF-015, RNF-01, RNF-05, RNF-06, RNF-07, RNF-08, RNF-09, RNF-10

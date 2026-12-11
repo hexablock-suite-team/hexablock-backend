@@ -55,7 +55,7 @@ export class GetLeaderboardUseCase implements IGetLeaderboardUseCase {
   ) {}
 
   public async execute(query: GetLeaderboardQuery): Promise<GetLeaderboardResult> {
-    const callerUserId = UserId.of(query.callerUserId);
+    const callerUserId = query.callerUserId ? UserId.of(query.callerUserId) : null;
     const gameId = GameId.of(query.gameId);
     const descriptor = this.registry.getDescriptor(gameId);
 

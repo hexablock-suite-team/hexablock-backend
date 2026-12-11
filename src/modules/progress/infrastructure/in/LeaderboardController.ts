@@ -10,8 +10,7 @@ import {
 import {
   CurrentUser,
   ErrorEnvelopeDto,
-  JwtAuthGuard,
-  requireAuthenticatedUser,
+  OptionalJwtAuthGuard,
 } from '../../../../shared/infrastructure/in';
 import { IUseCase } from '../../../../shared/ports/in';
 import { TokenPayload } from '../../../../shared/ports/out';
@@ -25,7 +24,7 @@ import { GetLeaderboardResponseDto } from './dtos/LeaderboardResponseDto';
 
 @ApiTags('leaderboard')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(OptionalJwtAuthGuard)
 @Controller('v1/leaderboard')
 export class LeaderboardController {
   constructor(
@@ -37,7 +36,7 @@ export class LeaderboardController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      'Query global or per-level leaderboard rankings with caller standing (`UC-017`, `RF-012`)',
+      'Query global or per-level leaderboard rankings (`UC-017`, `RF-012`). Guests receive 200 with `currentPlayer: null`; authenticated callers receive their standing.',
   })
   @ApiOkResponse({ type: GetLeaderboardResponseDto })
   @ApiBadRequestResponse({
@@ -45,14 +44,17 @@ export class LeaderboardController {
     description:
       'Missing/unsupported gameId, invalid pagination, or levelNumber on ENDLESS variant.',
   })
-  @ApiUnauthorizedResponse({ type: ErrorEnvelopeDto })
+  @ApiUnauthorizedResponse({
+    type: ErrorEnvelopeDto,
+    description:
+      'Returned when an Authorization Bearer token is provided but malformed, invalid, or expired.',
+  })
   public async getRankings(
     @Query() query: GetLeaderboardQueryDto,
     @CurrentUser() user?: TokenPayload,
   ): Promise<GetLeaderboardResponseDto> {
-    const authenticated = requireAuthenticatedUser(user);
     return this.getLeaderboard.execute({
-      callerUserId: authenticated.sub,
+      callerUserId: user?.sub ?? null,
       gameId: query.gameId,
       levelNumber: query.levelNumber,
       limit: query.limit,

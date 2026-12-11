@@ -1,7 +1,7 @@
 import { ActiveGameIdLiteral } from '../../../../shared/core/domain';
 
 export interface GetLeaderboardQuery {
-  readonly callerUserId: string;
+  readonly callerUserId?: string | null;
   readonly gameId: string;
   readonly levelNumber?: number;
   readonly limit?: number;

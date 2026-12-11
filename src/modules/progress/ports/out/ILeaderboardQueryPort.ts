@@ -4,7 +4,7 @@ import { LeaderboardEntry, LevelNumber } from '../../core/domain';
 export const LEADERBOARD_QUERY_PORT = Symbol('ILeaderboardQueryPort');
 
 export interface LeaderboardQueryParams {
-  readonly callerUserId: UserId;
+  readonly callerUserId: UserId | null;
   readonly gameId: GameId;
   readonly levelNumber: LevelNumber | null;
   readonly limit: number;

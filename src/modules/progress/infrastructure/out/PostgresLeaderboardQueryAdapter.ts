@@ -73,17 +73,18 @@ export class PostgresLeaderboardQueryAdapter implements ILeaderboardQueryPort {
         r."username",
         r."score",
         r."achievedAt",
-        (r."userId" = $2) AS "isCurrentPlayer",
+        ($2::text IS NOT NULL AND r."userId" = $2::text) AS "isCurrentPlayer",
         (r."rank" > $3 AND r."rank" <= $3 + $4) AS "inPage"
       FROM total t
       LEFT JOIN ranked r
-        ON (r."rank" > $3 AND r."rank" <= $3 + $4) OR r."userId" = $2
+        ON (r."rank" > $3 AND r."rank" <= $3 + $4)
+        OR ($2::text IS NOT NULL AND r."userId" = $2::text)
       ORDER BY r."rank" ASC NULLS LAST
     `;
 
     const queryArgs: unknown[] = [
       params.gameId.value,
-      params.callerUserId.value,
+      params.callerUserId ? params.callerUserId.value : null,
       params.offset,
       params.limit,
     ];

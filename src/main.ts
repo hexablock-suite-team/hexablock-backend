@@ -5,11 +5,29 @@ import { AppModule } from './app.module';
 import { DomainExceptionFilter } from './shared/infrastructure/in';
 import { CLOCK_PORT, IClock } from './shared/ports/out';
 
+export function resolveCorsOrigin(raw: string | undefined): boolean | string[] {
+  if (!raw) {
+    return true;
+  }
+
+  const trimmed = raw.trim();
+  if (trimmed.length === 0 || trimmed === '*') {
+    return true;
+  }
+
+  const origins = trimmed
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+
+  return origins.length > 0 ? origins : true;
+}
+
 export function configureApp(app: INestApplication): void {
   const clock = app.get<IClock>(CLOCK_PORT);
 
   app.setGlobalPrefix('api');
-  app.enableCors();
+  app.enableCors({ origin: resolveCorsOrigin(process.env.CORS_ORIGIN) });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

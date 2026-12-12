@@ -2,7 +2,7 @@
 
 **Repository:** hexablock-backend — HexaBlock Suite Backend (NestJS REST API)
 **Course:** Desarrollo de Software NRC 15671
-**Last updated:** 2026-12-10
+**Last updated:** 2026-12-11
 
 ---
 
@@ -114,3 +114,23 @@
 **Team modifications:** None.
 
 **Lessons learned:** Separating syntactic identifier validation (`GameId.of`) from capability and parser registration (`GameVariantRegistry` + `ILevelConfigParser<TConfig>`) eliminates test-only production hooks while giving `LevelDefinition<TConfig>` end-to-end compile-time type safety inside the domain.
+
+### Entry 006 — Par time, unique levelId, and the real 15-level Hexa Fit seed (issue #7)
+
+**Task:** Add `parSeconds` next to `parMoves` in the `hexa_fit` level config (domain, DTOs, migration, Swagger), store the client-side `levelId` (unique per `gameId`, `409` on publish/update) and the reference `solution`, and replace the made-up seed with a backend-owned copy of the 15 game levels from `hexablock-game/assets/levels/levels.json`, upserted idempotently.
+
+**Session Prompts (paraphrase):** "In the level response DTO the par only has moves; add seconds like the client format, in the create DTO, entity, migration and Swagger, respecting the architecture. Then seed the 15 Hexa Fit levels from the client's levels.json (read it only) with the same levelId, order, shape, pieces, par and solution, runnable more than once without duplicates. Check whether the backend uses hexa_fit or hexa-fit." Follow-ups: keep `parMoves` + `parSeconds` flat, keep the backend config format, drop `order` (ignored like any unknown field), enforce `levelId` uniqueness with a partial unique index and `409`, and leave the level-identity ADR for another branch.
+
+**Result obtained:**
+
+- `FitLevelConfig` parses and serializes optional `parSeconds`, `levelId` (trimmed) and `solution` (`{ pieceId, rotation: 0-5, origin }`, each piece once); `order` is ignored.
+- Migration `1765497600000-AddLevelParSecondsAndLevelIdConstraints` adds `CHK_levels_par_seconds` and the partial unique index `UQ_levels_game_level_id`; `PostgresLevelRepository` translates that violation into the new `DuplicateLevelIdError` (`DUPLICATE_LEVEL_ID`, mapped to `409`), and `InMemoryLevelRepository` mirrors the rule.
+- `HexaFitLevelsData.ts` now holds the 15 game levels in the client's format (generated once, read-only, from `levels.json` `schemaVersion` 1); `HexaFitClientLevelConverter` translates them, and `HexaFitLevelsSeeder` upserts by `(gameId, levelNumber)`: insert if missing, replace and bump `version` if changed, no-op if identical. A `levelId` already used by another level stops the seed (and boot) with an error naming the level number and `levelId`, instead of skipping it; every run logs inserted/updated/unchanged counts.
+- UML diagrams (`class-diagram`, `domain-model-and-use-cases`, `extensibility`, `database-er`) show the new config fields, the `levelId` index and the upsert seeder.
+- Swagger documents the new config fields (shared `HexaFitConfigApiDoc`) and the `409` on publish and update; ADR-0007 reflects the contract and the 16-code catalog.
+- Tests at the three agreed seams: domain parsing, publish/update use cases through `ManageLevelsTestingApi`, and HTTP + real PostgreSQL 16 (seed, `409`, DB constraints, OpenAPI).
+- Verified the backend uses `hexa_fit` everywhere; `hexa-fit` only appears as an invalid slug in `GameId.spec.ts` and as a rejected route in ADR-0003.
+
+**Team modifications:** Chose flat `parMoves` + `parSeconds` over the client's `par: { moves, seconds }`, kept the backend config format, asked to ignore (not reject) `order`, required `levelId` uniqueness with `409`, chose fail-fast over skip-with-warning when seeding hits a `levelId` clash, and asked for no commit so the diff could be reviewed first.
+
+**Lessons learned:** A cross-row rule such as `levelId` uniqueness belongs in a database index translated at the adapter, not in a per-level parser. Reviewing the client while planning showed that client↔backend progress sync does not match today (route, `levelId` vs `levelNumber` keys, field names); that is tracked as out of scope in issue #7.

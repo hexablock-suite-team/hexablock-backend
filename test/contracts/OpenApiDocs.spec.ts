@@ -96,4 +96,33 @@ describe('OpenAPI /api/docs Specification Verification (RF-014, PostgreSQL 16)',
     expect(doc.paths['/api/v1/progress/{gameId}'].put.responses).toHaveProperty('400');
     expect(doc.paths['/api/v1/levels'].post.responses).toHaveProperty('403');
   });
+
+  it('should_document_par_seconds_level_id_solution_and_409_when_level_write_docs_are_fetched', async () => {
+    // Given
+    const httpServer = app.getHttpServer();
+
+    // When
+    const docsJsonRes = await request(httpServer).get('/api/docs-json');
+    const doc = docsJsonRes.body as OpenApiDocument;
+
+    // Then
+    const schemas = (doc.components.schemas ?? {}) as Record<
+      string,
+      { properties?: Record<string, { description?: string; example?: Record<string, unknown> }> }
+    >;
+    for (const dtoName of ['PublishLevelDto', 'UpdateLevelDto', 'LevelDefinitionResponseDto']) {
+      const config = schemas[dtoName]?.properties?.config;
+      expect(config?.example).toMatchObject({
+        parMoves: expect.any(Number),
+        parSeconds: expect.any(Number),
+        levelId: expect.any(String),
+        solution: expect.any(Array),
+      });
+      expect(config?.example).not.toHaveProperty('order');
+      expect(config?.description).toMatch(/parSeconds/);
+      expect(config?.description).toMatch(/levelId/);
+    }
+    expect(doc.paths['/api/v1/levels'].post.responses).toHaveProperty('409');
+    expect(doc.paths['/api/v1/levels/{gameId}/{levelNumber}'].put.responses).toHaveProperty('409');
+  });
 });

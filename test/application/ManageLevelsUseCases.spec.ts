@@ -1,4 +1,5 @@
 import {
+  DuplicateLevelIdError,
   DuplicateLevelNumberError,
   ForbiddenRoleError,
   InvalidLevelAreaError,
@@ -30,6 +31,10 @@ const VALID_CONFIG = {
   ],
   parMoves: 2,
 };
+
+function configWithLevelId(levelId: string) {
+  return { ...VALID_CONFIG, parSeconds: 35, levelId };
+}
 
 const MISMATCHED_AREA_CONFIG = {
   figure: {
@@ -240,5 +245,74 @@ describe('ManageLevelsUseCases — Living Specification (UC-019 Write)', () => {
 
     // Then
     api.thenShouldHaveFailedWith(InvalidLevelAreaError);
+  });
+
+  it('should_reject_publish_with_duplicate_level_id_and_audit_failure_when_another_level_uses_it', async () => {
+    // Given
+    const api = new ManageLevelsTestingApi();
+    await api.givenSeededLevel({ levelNumber: 1, config: configWithLevelId('hexa_fit_01') });
+
+    // When
+    await api.whenPublishingLevel({
+      actorUserId: 'admin-1',
+      actorRole: 'ADMIN',
+      gameId: 'hexa_fit',
+      levelNumber: 16,
+      difficulty: 'HARD',
+      config: configWithLevelId('hexa_fit_01'),
+    });
+
+    // Then
+    api.thenShouldHaveFailedWith(DuplicateLevelIdError);
+    api.thenAuditShouldHaveRecorded({
+      action: 'PublishLevelUseCase',
+      outcome: 'FAILURE',
+      errorCode: 'DUPLICATE_LEVEL_ID',
+    });
+    await api.thenLevelShouldNotExist('hexa_fit', 16);
+  });
+
+  it('should_reject_update_with_duplicate_level_id_when_it_takes_another_levels_level_id', async () => {
+    // Given
+    const api = new ManageLevelsTestingApi();
+    await api.givenSeededLevel({ levelNumber: 1, config: configWithLevelId('hexa_fit_01') });
+    await api.givenSeededLevel({ levelNumber: 2, config: configWithLevelId('hexa_fit_02') });
+
+    // When
+    await api.whenUpdatingLevel({
+      actorUserId: 'admin-1',
+      actorRole: 'ADMIN',
+      gameId: 'hexa_fit',
+      levelNumber: 2,
+      difficulty: 'EASY',
+      config: configWithLevelId('hexa_fit_01'),
+    });
+
+    // Then
+    api.thenShouldHaveFailedWith(DuplicateLevelIdError);
+    await api.thenStoredLevelShouldHaveVersion('hexa_fit', 2, 1);
+  });
+
+  it('should_update_level_when_it_keeps_its_own_level_id', async () => {
+    // Given
+    const api = new ManageLevelsTestingApi();
+    await api.givenSeededLevel({ levelNumber: 1, config: configWithLevelId('hexa_fit_01') });
+
+    // When
+    await api.whenUpdatingLevel({
+      actorUserId: 'admin-1',
+      actorRole: 'ADMIN',
+      gameId: 'hexa_fit',
+      levelNumber: 1,
+      difficulty: 'MEDIUM',
+      config: { ...configWithLevelId('hexa_fit_01'), parSeconds: 40 },
+    });
+
+    // Then
+    api.thenLastResultShouldMatch({
+      levelNumber: 1,
+      version: 2,
+      config: { ...configWithLevelId('hexa_fit_01'), parSeconds: 40 },
+    });
   });
 });

@@ -117,6 +117,14 @@ export class ManageLevelsTestingApi {
     expect(stored!.version.value).toBe(expectedVersion);
   }
 
+  public async thenLevelShouldNotExist(
+    gameId: ActiveGameIdLiteral,
+    levelNumber: number,
+  ): Promise<void> {
+    const stored = await this.levelRepository.findByKey(GameId.of(gameId), levelNumber);
+    expect(stored).toBeNull();
+  }
+
   public thenShouldHaveFailedWith(errorType: abstract new (...args: never[]) => Error): void {
     expect(this.caughtErrors.length).toBeGreaterThan(0);
     expect(this.caughtErrors[this.caughtErrors.length - 1]).toBeInstanceOf(errorType);

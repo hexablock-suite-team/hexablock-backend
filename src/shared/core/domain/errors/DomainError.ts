@@ -12,6 +12,7 @@ export const ERROR_CODES = [
   'RESOURCE_NOT_FOUND',
   'DUPLICATE_ACCOUNT',
   'DUPLICATE_LEVEL_NUMBER',
+  'DUPLICATE_LEVEL_ID',
   'RATE_LIMIT_EXCEEDED',
   'INTERNAL_SERVER_ERROR',
 ] as const;
@@ -111,5 +112,14 @@ export class DuplicateAccountError extends DomainError {
 export class DuplicateLevelNumberError extends DomainError {
   constructor(gameId: string, levelNumber: number) {
     super('DUPLICATE_LEVEL_NUMBER', `Level ${levelNumber} already exists for variant '${gameId}'.`);
+  }
+}
+
+export class DuplicateLevelIdError extends DomainError {
+  constructor(gameId: string, levelId: string) {
+    super(
+      'DUPLICATE_LEVEL_ID',
+      `Level id '${levelId}' is already used by another level of variant '${gameId}'.`,
+    );
   }
 }

@@ -1,14 +1,17 @@
 import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { GameId, GameVariantRegistry } from '../../../../shared/core/domain';
+import { DuplicateLevelIdError, GameId, GameVariantRegistry } from '../../../../shared/core/domain';
 import { CLOCK_PORT, IClock, ILoggerPort, LOGGER_PORT } from '../../../../shared/ports/out';
 import { Difficulty, LevelDefinition, LevelVersion } from '../../core/domain';
 import { ILevelRepository, LEVEL_REPOSITORY_PORT, LEVELS_VARIANT_REGISTRY } from '../../ports/out';
+import { convertClientFitLevel } from './HexaFitClientLevelConverter';
 import { HEXA_FIT_SEED_LEVELS } from './HexaFitLevelsData';
 
+type SeedOutcome = 'inserted' | 'updated' | 'unchanged';
+
 /**
- * Idempotent `hexa_fit` level catalog seeder (`UC-019`, `Q19`).
- * Runs on startup only when `SEED_ON_BOOT=true`.
+ * Upserts the 15 game levels by `(gameId, levelNumber)` when `SEED_ON_BOOT=true` (issue #7).
+ * The seed is the catalog's source of truth; `LevelRecord`s live in another table and survive.
  */
 @Injectable()
 export class HexaFitLevelsSeeder implements OnApplicationBootstrap {
@@ -35,46 +38,69 @@ export class HexaFitLevelsSeeder implements OnApplicationBootstrap {
       return;
     }
 
-    let insertedCount = 0;
-    const now = this.clock.now();
-    const parser = this.variantRegistry.getRequiredLevelConfigParser(GameId.HEXA_FIT);
-
+    const counts: Record<SeedOutcome, number> = {
+      inserted: 0,
+      updated: 0,
+      unchanged: 0,
+    };
     for (const spec of HEXA_FIT_SEED_LEVELS) {
-      const figureCells = spec.pieces.flatMap((piece) =>
-        piece.cells.map((cell) => ({ q: cell.q, r: cell.r })),
-      );
-      const parsedConfig = parser.parse({
-        figure: { cells: figureCells },
-        pieces: spec.pieces.map((piece) => ({
-          pieceId: piece.pieceId,
-          cells: piece.cells.map((cell) => ({ q: cell.q, r: cell.r })),
-        })),
-        parMoves: spec.parMoves,
-      });
-
-      const level = LevelDefinition.create(
-        {
-          gameId: GameId.HEXA_FIT,
-          levelNumber: spec.levelNumber,
-          difficulty: Difficulty.of(spec.difficulty),
-          version: LevelVersion.initial(),
-          config: parsedConfig,
-          updatedAt: now,
-        },
-        this.variantRegistry,
-      );
-
-      const inserted = await this.levelRepository.saveIfNotExists(level);
-      if (inserted) {
-        insertedCount += 1;
-      }
+      counts[await this.upsertLevel(spec)] += 1;
     }
 
-    if (insertedCount > 0) {
-      this.logger.info('[Seed] Provisioned hexa_fit levels catalog', {
-        insertedCount,
-        totalCatalog: HEXA_FIT_SEED_LEVELS.length,
-      });
+    // Logged on every run, so "nothing changed" is distinguishable from "seed did not run".
+    this.logger.info('[Seed] Provisioned hexa_fit levels catalog', {
+      insertedCount: counts.inserted,
+      updatedCount: counts.updated,
+      unchangedCount: counts.unchanged,
+      totalCatalog: HEXA_FIT_SEED_LEVELS.length,
+    });
+  }
+
+  private async upsertLevel(spec: (typeof HEXA_FIT_SEED_LEVELS)[number]): Promise<SeedOutcome> {
+    const converted = convertClientFitLevel(spec);
+    const parser = this.variantRegistry.getRequiredLevelConfigParser(GameId.HEXA_FIT);
+    const config = parser.parse(converted.config);
+    const difficulty = Difficulty.of(converted.difficulty);
+    const now = this.clock.now();
+
+    try {
+      const existing = await this.levelRepository.findByKey(GameId.HEXA_FIT, converted.levelNumber);
+      if (!existing) {
+        const level = LevelDefinition.create(
+          {
+            gameId: GameId.HEXA_FIT,
+            levelNumber: converted.levelNumber,
+            difficulty,
+            version: LevelVersion.initial(),
+            config,
+            updatedAt: now,
+          },
+          this.variantRegistry,
+        );
+        // `false` means a concurrent writer inserted it first; that row is left alone.
+        return (await this.levelRepository.saveIfNotExists(level)) ? 'inserted' : 'unchanged';
+      }
+
+      if (
+        existing.difficulty.value === difficulty.value &&
+        JSON.stringify(parser.toJSON(existing.config)) === JSON.stringify(parser.toJSON(config))
+      ) {
+        return 'unchanged';
+      }
+
+      await this.levelRepository.save(
+        existing.update({ difficulty, config, updatedAt: now }, this.variantRegistry),
+      );
+      return 'updated';
+    } catch (error) {
+      if (error instanceof DuplicateLevelIdError) {
+        // Fail boot loudly: skipping would leave the catalog silently out of sync with the game.
+        throw new Error(
+          `Seed failed: hexa_fit level ${converted.levelNumber} cannot use levelId '${spec.levelId}' because another hexa_fit level already uses it.`,
+          { cause: error },
+        );
+      }
+      throw error;
     }
   }
 }

@@ -113,7 +113,11 @@ export class LevelsController {
   @ApiBadRequestResponse({ type: ErrorEnvelopeDto })
   @ApiUnauthorizedResponse({ type: ErrorEnvelopeDto })
   @ApiForbiddenResponse({ type: ErrorEnvelopeDto })
-  @ApiConflictResponse({ type: ErrorEnvelopeDto })
+  @ApiConflictResponse({
+    type: ErrorEnvelopeDto,
+    description:
+      'DUPLICATE_LEVEL_NUMBER when the levelNumber already exists for the variant, or DUPLICATE_LEVEL_ID when config.levelId is used by another level of the variant.',
+  })
   public async publishLevel(
     @CurrentUser() actor: TokenPayload,
     @Body() dto: PublishLevelDto,
@@ -141,6 +145,10 @@ export class LevelsController {
   @ApiUnauthorizedResponse({ type: ErrorEnvelopeDto })
   @ApiForbiddenResponse({ type: ErrorEnvelopeDto })
   @ApiNotFoundResponse({ type: ErrorEnvelopeDto })
+  @ApiConflictResponse({
+    type: ErrorEnvelopeDto,
+    description: 'DUPLICATE_LEVEL_ID when config.levelId is used by another level of the variant.',
+  })
   public async updateLevel(
     @CurrentUser() actor: TokenPayload,
     @Param('gameId') gameId: string,

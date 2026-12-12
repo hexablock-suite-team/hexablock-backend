@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { ACTIVE_GAME_IDS, ActiveGameIdLiteral } from '../../../../../shared/core/domain';
 import { DIFFICULTY_VALUES, DifficultyLiteral } from '../../../core/domain';
+import { hexaFitConfigExample, LEVEL_CONFIG_DESCRIPTION } from './HexaFitConfigApiDoc';
 
 export class LevelDefinitionResponseDto {
   @ApiProperty({ enum: ACTIVE_GAME_IDS, example: 'hexa_fit' })
@@ -18,29 +19,8 @@ export class LevelDefinitionResponseDto {
   @ApiProperty({
     type: 'object',
     additionalProperties: true,
-    example: {
-      figure: {
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-          { q: 0, r: 1 },
-        ],
-      },
-      pieces: [
-        {
-          pieceId: 'p1',
-          cells: [
-            { q: 0, r: 0 },
-            { q: 1, r: 0 },
-          ],
-        },
-        {
-          pieceId: 'p2',
-          cells: [{ q: 0, r: 1 }],
-        },
-      ],
-      parMoves: 2,
-    },
+    description: LEVEL_CONFIG_DESCRIPTION,
+    example: hexaFitConfigExample(2, 30),
   })
   public config!: Record<string, unknown>;
 }

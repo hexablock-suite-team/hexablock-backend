@@ -463,16 +463,25 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
         [JSON.stringify(config)],
       );
 
-    // When / Then (one statement at a time, so each rejection is observed as it happens)
-    await expect(insert(31, { ...rawFitConfig(2), parSeconds: 0 })).rejects.toThrow(
-      /CHK_levels_par_seconds/,
+    // When
+    const zeroParResult = await insert(31, { ...rawFitConfig(2), parSeconds: 0 }).catch(
+      (err: unknown) => err,
     );
-    await expect(insert(32, { ...rawFitConfig(2), parSeconds: '35' })).rejects.toThrow(
-      /CHK_levels_par_seconds/,
+    const stringParResult = await insert(32, { ...rawFitConfig(2), parSeconds: '35' }).catch(
+      (err: unknown) => err,
     );
-    await expect(insert(33, rawFitConfigWithLevelId('hexa_fit_30'))).rejects.toThrow(
-      /UQ_levels_game_level_id/,
+    const duplicateLevelIdResult = await insert(33, rawFitConfigWithLevelId('hexa_fit_30')).catch(
+      (err: unknown) => err,
     );
-    await expect(insertOtherVariant(rawFitConfigWithLevelId('hexa_fit_30'))).resolves.toBeDefined();
+    const otherVariantResult = await insertOtherVariant(rawFitConfigWithLevelId('hexa_fit_30'));
+
+    // Then
+    expect(zeroParResult).toBeInstanceOf(Error);
+    expect((zeroParResult as Error).message).toMatch(/CHK_levels_par_seconds/);
+    expect(stringParResult).toBeInstanceOf(Error);
+    expect((stringParResult as Error).message).toMatch(/CHK_levels_par_seconds/);
+    expect(duplicateLevelIdResult).toBeInstanceOf(Error);
+    expect((duplicateLevelIdResult as Error).message).toMatch(/UQ_levels_game_level_id/);
+    expect(otherVariantResult).toBeDefined();
   });
 });

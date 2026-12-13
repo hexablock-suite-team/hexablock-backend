@@ -24,7 +24,7 @@
 
 | Suite | Seam | Style & Collaborators | Allowed Test Support |
 | :--- | :--- | :--- | :--- |
-| **`test/domain/`** | **Seam 1 (Pure Domain)** | Pure TypeScript unit specs exercising Aggregates, Value Objects, `GameVariantRegistry`, monotonic merge (`BR-G3`), tie-breakers (`BR-G4`), and `HexaFitLevelValidator` (`RF-013`). | `*Mother`s (`UserMother`, `ProgressMother`, `LevelDefinitionMother`) and direct VO factories (`GameId.of(...)`). Zero mocks. |
+| **`test/domain/`** | **Seam 1 (Pure Domain)** | Pure TypeScript unit specs exercising Aggregates, Value Objects, `GameVariantRegistry`, monotonic merge (`BR-G3`), tie-breakers (`BR-G4`), and `HexaFitLevelConfigParser` (`RF-013`). | `*Mother`s (`UserMother`, `ProgressMother`, `LevelDefinitionMother`) and direct VO factories (`GameId.of(...)`). Zero mocks. |
 | **`test/application/`** | **Seam 1 (Driving Ports `ports/in/`)** | Sociable 3-level living specifications invoking Driving Ports (`IUseCase<TCommand, TResult>`) against real `core/domain/` and hand-written in-memory Driven Port fakes. | Strict 3-level architecture: `*.spec.ts` -> `test/_support/api/*TestingApi.ts` -> `test/_support/mothers/*Mother.ts` + `test/_support/fakes/*`. |
 | **`test/integration/`** | **Seam 2 (HTTP & Persistence Boundary)** | Full NestJS `configureApp(app)` + Supertest HTTP E2E flows, persistence `*Mapper` round-trips, guards, `DomainExceptionFilter`, startup seeders, concurrent row-locking, and SQL-vs-domain parity for leaderboard tie-breaking (`best_score DESC, achieved_at ASC, user_id ASC`) against **real PostgreSQL 16** (`SEED_ON_BOOT=false` for isolated specs). | Real PostgreSQL 16 + TypeORM migrations (`synchronize: false`), `FixedClock` override where deterministic timestamps are asserted, `*Mother`s. |
 | **`test/contracts/`** | **Seam 2 (Client–Backend Contracts)** | Shared JSON/OpenAPI contract fixture verification (`RNF-07`) validating request/response schemas, mandatory `gameId` filtering, and uniform error envelopes against **real PostgreSQL 16**. | Contract JSON fixtures in `test/_support/fixtures/contracts/`. |
@@ -56,7 +56,7 @@
 test/
   _support/
     mothers/         # [Level 3] UserMother, ProgressMother, LevelDefinitionMother
-    api/             # [Level 2] AuthTestingApi, AopDecoratorTestingApi, ProgressTestingApi, LevelsTestingApi
+    api/             # [Level 2] AuthTestingApi, AopDecoratorTestingApi, ProgressTestingApi, LeaderboardTestingApi, ListLevelsTestingApi, ManageLevelsTestingApi, VariantExtensibilityTestingApi
     fakes/           # Hand-written Driven Port fakes (InMemoryUserRepository, FixedClock, FakeTokenService, ...)
     fixtures/        # Client-backend contract JSON fixtures & >= 15 hexa_fit level fixtures
     postgres-test-env.ts

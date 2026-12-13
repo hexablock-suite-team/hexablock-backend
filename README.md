@@ -161,8 +161,17 @@ Configure the container runtime with environment variables injected by your clou
 | `DATABASE_URL` | PostgreSQL 16 connection URI for managed cloud database | `postgresql://<user>:<password>@<host>:5432/<db>` |
 | `DB_SSL` | Enable PostgreSQL TLS connection (`ssl: { rejectUnauthorized: false }`) | `true` (cloud managed PostgreSQL) |
 | `CORS_ORIGIN` | Comma-separated allowed browser origins (omitted = reflect origin) | `https://app.example.com,https://admin.example.com` |
-| `SEED_ON_BOOT` | Run idempotent migrations and starter **LevelDefinition** seeding on startup | `true` |
+| `SEED_ON_BOOT` | Run idempotent migrations and starter **LevelDefinition** seeding on startup and the default ADMIN| `true` |
 | `JWT_SECRET` | High-entropy signing secret injected via platform secret manager (never commit) | `<injected-by-secret-manager>` |
+| `ADMIN_BOOTSTRAP_EMAIL` | Email of the default `ADMIN` created when `SEED_ON_BOOT=true` | `admin@example.com` |
+| `ADMIN_BOOTSTRAP_USERNAME` | Username of the default `ADMIN` (3–32 chars: letters, digits, `_` `.` `-`) | `admin` |
+| `ADMIN_BOOTSTRAP_PASSWORD` | Initial password of the default `ADMIN`, injected via secret manager (never commit) | `<injected-by-secret-manager>` |
+
+### Default admin account
+
+The backend creates its first ADMIN account  on startup through AdminBootstrapSeeder (UC-012). It runs only when SEED_ON_BOOT=true and ADMIN_BOOTSTRAP_EMAIL, ADMIN_BOOTSTRAP_USERNAME and ADMIN_BOOTSTRAP_PASSWORD are all set, otherwise it is skipped. Seeding id idempotent: if an account with that email or username already exists, it is left untouched if it is already an admin, or promoted to admin while keeping its own password. The password is never reset from the environment. 
+- **Locally:** copy `.env.example` to `.env`, set the three `ADMIN_BOOTSTRAP_*` values and start the app.
+- **In production:** set the same variables as secrets in the hosting provider (never commit them) and deploy with `SEED_ON_BOOT=true`.
 
 ---
 

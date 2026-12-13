@@ -95,6 +95,9 @@ package "Levels Context (src/modules/levels/core/domain)" {
     +figure: FitFigure
     +pieces: readonly FitPiece[]
     +parMoves?: number
+    +parSeconds?: number
+    +levelId?: string
+    +solution?: readonly FitSolutionStep[]
   }
 
   class HexaFitLevelConfigParser {

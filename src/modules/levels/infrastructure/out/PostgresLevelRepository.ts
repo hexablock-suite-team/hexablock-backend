@@ -1,11 +1,29 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { GameId, GameVariantRegistry, VariantLevelConfig } from '../../../../shared/core/domain';
+import { QueryFailedError, Repository } from 'typeorm';
+import {
+  DuplicateLevelIdError,
+  GameId,
+  GameVariantRegistry,
+  VariantLevelConfig,
+} from '../../../../shared/core/domain';
 import { LevelDefinition } from '../../core/domain';
 import { ILevelRepository, LEVELS_VARIANT_REGISTRY } from '../../ports/out';
 import { LevelMapper } from './LevelMapper';
 import { LevelOrmEntity } from './LevelOrmEntity';
+
+const PG_UNIQUE_VIOLATION = '23505';
+const LEVEL_ID_UNIQUE_INDEX = 'UQ_levels_game_level_id';
+
+function isLevelIdUniqueViolation(error: unknown): boolean {
+  if (!(error instanceof QueryFailedError)) {
+    return false;
+  }
+  const driverError = error.driverError as { code?: string; constraint?: string } | undefined;
+  return (
+    driverError?.code === PG_UNIQUE_VIOLATION && driverError.constraint === LEVEL_ID_UNIQUE_INDEX
+  );
+}
 
 @Injectable()
 export class PostgresLevelRepository implements ILevelRepository {
@@ -35,25 +53,41 @@ export class PostgresLevelRepository implements ILevelRepository {
   }
 
   public async save(level: LevelDefinition<VariantLevelConfig>): Promise<void> {
-    await this.ormRepository.save(LevelMapper.toPersistence(level, this.variantRegistry));
+    const orm = LevelMapper.toPersistence(level, this.variantRegistry);
+    try {
+      await this.ormRepository.save(orm);
+    } catch (error) {
+      throw this.translateWriteError(error, orm);
+    }
   }
 
   public async saveIfNotExists(level: LevelDefinition<VariantLevelConfig>): Promise<boolean> {
     const orm = LevelMapper.toPersistence(level, this.variantRegistry);
-    const rows = (await this.ormRepository.query(
-      `INSERT INTO "levels" ("game_id", "level_number", "difficulty", "version", "config", "updated_at")
-       VALUES ($1, $2, $3, $4, $5::jsonb, $6)
-       ON CONFLICT ("game_id", "level_number") DO NOTHING
-       RETURNING "game_id"`,
-      [
-        orm.gameId,
-        orm.levelNumber,
-        orm.difficulty,
-        orm.version,
-        JSON.stringify(orm.config),
-        orm.updatedAt,
-      ],
-    )) as Array<{ game_id: string }>;
-    return rows.length > 0;
+    try {
+      const rows = (await this.ormRepository.query(
+        `INSERT INTO "levels" ("game_id", "level_number", "difficulty", "version", "config", "updated_at")
+         VALUES ($1, $2, $3, $4, $5::jsonb, $6)
+         ON CONFLICT ("game_id", "level_number") DO NOTHING
+         RETURNING "game_id"`,
+        [
+          orm.gameId,
+          orm.levelNumber,
+          orm.difficulty,
+          orm.version,
+          JSON.stringify(orm.config),
+          orm.updatedAt,
+        ],
+      )) as Array<{ game_id: string }>;
+      return rows.length > 0;
+    } catch (error) {
+      throw this.translateWriteError(error, orm);
+    }
+  }
+
+  private translateWriteError(error: unknown, orm: LevelOrmEntity): unknown {
+    if (isLevelIdUniqueViolation(error)) {
+      return new DuplicateLevelIdError(orm.gameId, String(orm.config.levelId));
+    }
+    return error;
   }
 }

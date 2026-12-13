@@ -15,6 +15,7 @@ import { LevelMapper } from '../../src/modules/levels/infrastructure/out';
 import { ILevelRepository, LEVEL_REPOSITORY_PORT } from '../../src/modules/levels/ports/out';
 import { GameId } from '../../src/shared/core/domain';
 import { ITokenService, TOKEN_SERVICE_PORT } from '../../src/shared/ports/out';
+import { DataSource } from 'typeorm';
 import { truncatePublicTables } from '../_support/truncate-tables';
 
 describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)', () => {
@@ -376,5 +377,102 @@ describe('Levels Catalog & Persistence Integration (Supertest + PostgreSQL 16)',
     // Then
     expect(res.status).toBe(404);
     expect(res.body.code).toBe('LEVEL_NOT_FOUND');
+  });
+
+  function rawFitConfigWithLevelId(levelId: string) {
+    return { ...rawFitConfig(2), parSeconds: 35, levelId };
+  }
+
+  async function publishAsAdmin(adminToken: string, levelNumber: number, levelId: string) {
+    return request(app.getHttpServer())
+      .post('/api/v1/levels')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        gameId: 'hexa_fit',
+        levelNumber,
+        difficulty: 'EASY',
+        config: rawFitConfigWithLevelId(levelId),
+      });
+  }
+
+  it('should_return_409_duplicate_level_id_when_publishing_a_level_id_already_in_use', async () => {
+    // Given
+    const adminToken = await signAdminToken();
+    const firstRes = await publishAsAdmin(adminToken, 16, 'hexa_fit_16');
+
+    // When
+    const dupRes = await publishAsAdmin(adminToken, 17, 'hexa_fit_16');
+    const listRes = await request(app.getHttpServer()).get('/api/v1/levels?gameId=hexa_fit');
+
+    // Then
+    expect(firstRes.status).toBe(201);
+    expect(firstRes.body.config).toEqual(rawFitConfigWithLevelId('hexa_fit_16'));
+    expect(dupRes.status).toBe(409);
+    expect(dupRes.body).toMatchObject({ statusCode: 409, code: 'DUPLICATE_LEVEL_ID' });
+    expect(dupRes.body).toHaveProperty('timestamp');
+    expect(dupRes.body).toHaveProperty('path', '/api/v1/levels');
+    expect(JSON.stringify(dupRes.body)).not.toMatch(/UQ_levels|duplicate key|23505/);
+    expect((listRes.body as Array<{ levelNumber: number }>).map((l) => l.levelNumber)).toEqual([
+      16,
+    ]);
+  });
+
+  it('should_return_409_when_updating_to_another_levels_level_id_and_200_when_keeping_its_own', async () => {
+    // Given
+    const adminToken = await signAdminToken();
+    await publishAsAdmin(adminToken, 16, 'hexa_fit_16');
+    await publishAsAdmin(adminToken, 17, 'hexa_fit_17');
+
+    // When
+    const takeOtherRes = await request(app.getHttpServer())
+      .put('/api/v1/levels/hexa_fit/17')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ difficulty: 'HARD', config: rawFitConfigWithLevelId('hexa_fit_16') });
+    const keepOwnRes = await request(app.getHttpServer())
+      .put('/api/v1/levels/hexa_fit/17')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ difficulty: 'HARD', config: rawFitConfigWithLevelId('hexa_fit_17') });
+
+    // Then
+    expect(takeOtherRes.status).toBe(409);
+    expect(takeOtherRes.body.code).toBe('DUPLICATE_LEVEL_ID');
+    expect(keepOwnRes.status).toBe(200);
+    expect(keepOwnRes.body).toMatchObject({
+      levelNumber: 17,
+      difficulty: 'HARD',
+      version: 2,
+      config: { levelId: 'hexa_fit_17' },
+    });
+  });
+
+  it('should_reject_rows_at_the_database_level_when_par_seconds_is_invalid_or_level_id_is_duplicated', async () => {
+    // Given
+    const dataSource = app.get(DataSource);
+    const insert = (levelNumber: number, config: Record<string, unknown>) =>
+      dataSource.query(
+        `INSERT INTO "levels" ("game_id", "level_number", "difficulty", "version", "config", "updated_at")
+         VALUES ('hexa_fit', $1, 'EASY', 1, $2::jsonb, now())`,
+        [levelNumber, JSON.stringify(config)],
+      );
+    await insert(30, rawFitConfigWithLevelId('hexa_fit_30'));
+
+    const insertOtherVariant = (config: Record<string, unknown>) =>
+      dataSource.query(
+        `INSERT INTO "levels" ("game_id", "level_number", "difficulty", "version", "config", "updated_at")
+         VALUES ('fake_sort', 30, 'EASY', 1, $1::jsonb, now())`,
+        [JSON.stringify(config)],
+      );
+
+    // When / Then (one statement at a time, so each rejection is observed as it happens)
+    await expect(insert(31, { ...rawFitConfig(2), parSeconds: 0 })).rejects.toThrow(
+      /CHK_levels_par_seconds/,
+    );
+    await expect(insert(32, { ...rawFitConfig(2), parSeconds: '35' })).rejects.toThrow(
+      /CHK_levels_par_seconds/,
+    );
+    await expect(insert(33, rawFitConfigWithLevelId('hexa_fit_30'))).rejects.toThrow(
+      /UQ_levels_game_level_id/,
+    );
+    await expect(insertOtherVariant(rawFitConfigWithLevelId('hexa_fit_30'))).resolves.toBeDefined();
   });
 });

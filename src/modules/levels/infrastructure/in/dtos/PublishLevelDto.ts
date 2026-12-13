@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsInt, IsNotEmpty, IsObject, IsString, Min } from 'class-validator';
 import { DIFFICULTY_VALUES, DifficultyLiteral } from '../../../core/domain';
+import { hexaFitConfigExample, LEVEL_CONFIG_DESCRIPTION } from './HexaFitConfigApiDoc';
 
 export class PublishLevelDto {
   @ApiProperty({
@@ -23,29 +24,8 @@ export class PublishLevelDto {
   @ApiProperty({
     type: 'object',
     additionalProperties: true,
-    example: {
-      figure: {
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-          { q: 0, r: 1 },
-        ],
-      },
-      pieces: [
-        {
-          pieceId: 'p1',
-          cells: [
-            { q: 0, r: 0 },
-            { q: 1, r: 0 },
-          ],
-        },
-        {
-          pieceId: 'p2',
-          cells: [{ q: 0, r: 1 }],
-        },
-      ],
-      parMoves: 2,
-    },
+    description: LEVEL_CONFIG_DESCRIPTION,
+    example: hexaFitConfigExample(2, 30),
   })
   @IsObject()
   public config!: Record<string, unknown>;

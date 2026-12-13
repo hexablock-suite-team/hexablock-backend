@@ -25,13 +25,14 @@ const STATUS_BY_DOMAIN_CODE: Readonly<Record<ErrorCode, number>> = {
   RESOURCE_NOT_FOUND: HttpStatus.NOT_FOUND,
   DUPLICATE_ACCOUNT: HttpStatus.CONFLICT,
   DUPLICATE_LEVEL_NUMBER: HttpStatus.CONFLICT,
+  DUPLICATE_LEVEL_ID: HttpStatus.CONFLICT,
   RATE_LIMIT_EXCEEDED: HttpStatus.TOO_MANY_REQUESTS,
   INTERNAL_SERVER_ERROR: HttpStatus.INTERNAL_SERVER_ERROR,
 };
 
 /**
  * Uniform HTTP error envelope translator (`RF-015`, `ADR-0007`, `AGENTS.md` §10).
- * Emits strictly the closed 15-code `SCREAMING_SNAKE_CASE` catalog and never leaks
+ * Emits strictly the closed 16-code `SCREAMING_SNAKE_CASE` catalog and never leaks
  * stack traces, SQL queries, or PostgreSQL driver internals.
  */
 @Catch()

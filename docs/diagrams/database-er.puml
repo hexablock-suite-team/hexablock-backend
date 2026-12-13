@@ -119,6 +119,8 @@ package "Contexto Levels" <<Levels>> {
     CHK_levels_level_number : CHECK (level_number >= 1)
     CHK_levels_difficulty : CHECK (difficulty IN ('EASY', 'MEDIUM', 'HARD'))
     CHK_levels_version : CHECK (version >= 1)
+    CHK_levels_par_seconds : CHECK (config.parSeconds absent OR number >= 1)
+    UQ_levels_game_level_id : UNIQUE (game_id, config->>'levelId') WHERE config ? 'levelId'
   }
 }
 

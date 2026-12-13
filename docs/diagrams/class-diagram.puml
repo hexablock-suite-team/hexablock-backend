@@ -475,6 +475,9 @@ package "Zone 1: Core Domain (core/domain — Pure TypeScript)" as Zone1 #FDECEC
       +figure: FitFigure
       +pieces: readonly FitPiece[]
       +parMoves?: number
+      +parSeconds?: number
+      +levelId?: string
+      +solution?: readonly FitSolutionStep[]
       {static} +fromRaw(raw: unknown): FitLevelConfig
       +toJSON(): FitLevelConfigLiteral
     }
@@ -511,6 +514,8 @@ package "Zone 1: Core Domain (core/domain — Pure TypeScript)" as Zone1 #FDECEC
       - Decoupled from `PlayerProgress` (zero cross-module imports; updates increment `LevelVersion`).
       - **`hexa_fit` Area & Geometry (`FitLevelConfig`):** unique integer axial `Coord(q, r)` cells
         and `sum(pieces[i].cells.length) === figure.cells.length` (`InvalidLevelAreaError`).
+      - **`levelId`:** unique per `gameId` via the partial index `UQ_levels_game_level_id`
+        (`DuplicateLevelIdError` -> 409); `order` is ignored because `levelNumber` owns ordering.
     end note
   }
 }
@@ -631,7 +636,7 @@ package "Zone 5: Infrastructure OUT (infrastructure/out — PostgreSQL 16 & Driv
     - **Utility Driven Ports (`shared/ports/out`):** `IClock`, `IIdGenerator`, `ILoggerPort`, `IMetricsPort`, `IAuditPort`
     - **Utility Adapters (`shared/infrastructure`):** `HealthController`, `SystemClock`, `CryptoUuidGenerator`,
       `NestLoggerAdapter`, `InMemoryMetricsAdapter`, `AuditLoggerAdapter`
-    - **Seeders & AOP Error (`infrastructure/out`, `aop`):** `AdminBootstrapSeeder`, `HexaFitLevelsSeeder`, `UnexpectedApplicationError`
+    - **Seeders & AOP Error (`infrastructure/out`, `aop`):** `AdminBootstrapSeeder`, `HexaFitLevelsSeeder` (+ `HexaFitClientLevelConverter`), `UnexpectedApplicationError`
   end note
 }
 

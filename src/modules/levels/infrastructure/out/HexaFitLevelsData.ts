@@ -1,480 +1,961 @@
-import { DifficultyLiteral } from '../../core/domain';
+/**
+ * Copied from `hexablock-game/assets/levels/levels.json` (`schemaVersion: 1`), kept in the client's
+ * format so it can be diffed against that file; the client repo is never read at runtime.
+ */
 
-export interface SeedLevelSpec {
-  readonly levelNumber: number;
-  readonly difficulty: DifficultyLiteral;
-  readonly pieces: ReadonlyArray<{
-    readonly pieceId: string;
-    readonly cells: ReadonlyArray<{ readonly q: number; readonly r: number }>;
-  }>;
-  readonly parMoves: number;
+/** Axial hex coordinate as a `[q, r]` tuple, as written in the client file. */
+export type ClientCoord = readonly [number, number];
+
+export interface ClientFitSolutionStep {
+  /** Zero-based index into `pieces`. */
+  readonly piece: number;
+  /** Rotation in 60-degree steps, 0 to 5. */
+  readonly rotation: number;
+  readonly origin: ClientCoord;
 }
 
-/**
- * 15 distinct, contiguous, tileable `hexa_fit` levels across `EASY`, `MEDIUM`, and `HARD`.
- * Each level's `figure.cells` is derived from the disjoint union of its `pieces[].cells`
- * so every fixture is guaranteed 100% tileable by construction.
- */
-export const HEXA_FIT_SEED_LEVELS: readonly SeedLevelSpec[] = [
-  // EASY (1-5)
+export interface ClientFitLevelSpec {
+  readonly levelId: string;
+  readonly order: number;
+  readonly shape: readonly ClientCoord[];
+  readonly pieces: readonly (readonly ClientCoord[])[];
+  readonly par: { readonly moves: number; readonly seconds: number };
+  readonly solution: readonly ClientFitSolutionStep[];
+}
+
+export const HEXA_FIT_CLIENT_SCHEMA_VERSION = 1;
+
+export const HEXA_FIT_SEED_LEVELS: readonly ClientFitLevelSpec[] = [
   {
-    levelNumber: 1,
-    difficulty: 'EASY',
-    parMoves: 2,
+    levelId: 'hexa_fit_01',
+    order: 1,
+    shape: [
+      [-1, -1],
+      [-1, 0],
+      [-1, 1],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [1, -2],
+      [1, -1],
+    ],
     pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-        ],
-      },
-      { pieceId: 'p2', cells: [{ q: 0, r: 1 }] },
+      [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+      ],
+      [
+        [0, 0],
+        [1, -1],
+        [1, 0],
+      ],
+      [
+        [0, 0],
+        [0, 1],
+      ],
+    ],
+    par: { moves: 4, seconds: 35 },
+    solution: [
+      { piece: 0, rotation: 0, origin: [-1, -1] },
+      { piece: 1, rotation: 0, origin: [0, -1] },
+      { piece: 2, rotation: 0, origin: [0, 0] },
     ],
   },
   {
-    levelNumber: 2,
-    difficulty: 'EASY',
-    parMoves: 2,
+    levelId: 'hexa_fit_02',
+    order: 2,
+    shape: [
+      [-2, 2],
+      [-1, 0],
+      [-1, 1],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [1, -1],
+      [1, 0],
+      [2, -1],
+    ],
     pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-        ],
-      },
-      {
-        pieceId: 'p2',
-        cells: [
-          { q: 0, r: 1 },
-          { q: 1, r: 1 },
-        ],
-      },
+      [
+        [0, 0],
+        [0, 1],
+        [1, 0],
+      ],
+      [
+        [0, 0],
+        [1, -2],
+        [1, -1],
+      ],
+      [
+        [0, 0],
+        [1, -1],
+        [2, -2],
+      ],
+    ],
+    par: { moves: 5, seconds: 35 },
+    solution: [
+      { piece: 0, rotation: 0, origin: [0, 0] },
+      { piece: 1, rotation: 0, origin: [-2, 2] },
+      { piece: 2, rotation: 1, origin: [0, -1] },
     ],
   },
   {
-    levelNumber: 3,
-    difficulty: 'EASY',
-    parMoves: 2,
+    levelId: 'hexa_fit_03',
+    order: 3,
+    shape: [
+      [-1, 0],
+      [-1, 1],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [1, -2],
+      [1, -1],
+      [1, 0],
+      [2, -3],
+      [2, -1],
+    ],
     pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-          { q: 2, r: 0 },
-        ],
-      },
-      {
-        pieceId: 'p2',
-        cells: [
-          { q: 0, r: 1 },
-          { q: 1, r: 1 },
-        ],
-      },
+      [
+        [0, 0],
+        [0, 1],
+        [1, -1],
+      ],
+      [
+        [0, 0],
+        [1, -1],
+        [2, -2],
+      ],
+      [
+        [0, 0],
+        [1, 0],
+        [2, -1],
+        [3, -1],
+      ],
+    ],
+    par: { moves: 5, seconds: 35 },
+    solution: [
+      { piece: 0, rotation: 0, origin: [-1, 0] },
+      { piece: 1, rotation: 0, origin: [0, 1] },
+      { piece: 2, rotation: 5, origin: [0, 0] },
     ],
   },
   {
-    levelNumber: 4,
-    difficulty: 'EASY',
-    parMoves: 3,
+    levelId: 'hexa_fit_04',
+    order: 4,
+    shape: [
+      [-1, 1],
+      [0, 0],
+      [0, 1],
+      [1, -2],
+      [1, -1],
+      [1, 0],
+      [2, -3],
+      [2, -2],
+      [2, -1],
+      [2, 0],
+      [3, -2],
+    ],
     pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-        ],
-      },
-      {
-        pieceId: 'p2',
-        cells: [
-          { q: 0, r: 1 },
-          { q: -1, r: 1 },
-        ],
-      },
-      { pieceId: 'p3', cells: [{ q: 1, r: -1 }] },
+      [
+        [0, 0],
+        [0, 1],
+        [1, 0],
+      ],
+      [
+        [-2, 1],
+        [-1, 1],
+        [0, 0],
+      ],
+      [
+        [0, 0],
+        [0, 1],
+        [1, -1],
+      ],
+      [
+        [0, 0],
+        [1, -1],
+      ],
+    ],
+    par: { moves: 8, seconds: 50 },
+    solution: [
+      { piece: 0, rotation: 0, origin: [2, -2] },
+      { piece: 1, rotation: 3, origin: [0, 1] },
+      { piece: 2, rotation: 0, origin: [1, -2] },
+      { piece: 3, rotation: 0, origin: [-1, 1] },
     ],
   },
   {
-    levelNumber: 5,
-    difficulty: 'EASY',
-    parMoves: 3,
-    pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-          { q: 0, r: 1 },
-        ],
-      },
-      {
-        pieceId: 'p2',
-        cells: [
-          { q: 1, r: 1 },
-          { q: 2, r: 0 },
-        ],
-      },
+    levelId: 'hexa_fit_05',
+    order: 5,
+    shape: [
+      [-2, 1],
+      [-2, 2],
+      [-1, 1],
+      [-1, 2],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [1, -1],
+      [1, 0],
+      [1, 1],
+      [2, -1],
+      [2, 0],
     ],
-  },
-  // MEDIUM (6-10)
-  {
-    levelNumber: 6,
-    difficulty: 'MEDIUM',
-    parMoves: 3,
     pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-        ],
-      },
-      {
-        pieceId: 'p2',
-        cells: [
-          { q: 0, r: 1 },
-          { q: 1, r: 1 },
-        ],
-      },
-      {
-        pieceId: 'p3',
-        cells: [
-          { q: 2, r: 0 },
-          { q: 2, r: 1 },
-        ],
-      },
+      [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+      ],
+      [
+        [-1, 0],
+        [0, 0],
+      ],
+      [
+        [0, 0],
+        [1, -2],
+        [1, -1],
+        [2, -2],
+      ],
+      [
+        [-2, 1],
+        [-1, 0],
+        [0, 0],
+      ],
+    ],
+    par: { moves: 10, seconds: 55 },
+    solution: [
+      { piece: 0, rotation: 0, origin: [-2, 1] },
+      { piece: 1, rotation: 2, origin: [1, 0] },
+      { piece: 2, rotation: 0, origin: [-1, 1] },
+      { piece: 3, rotation: 3, origin: [0, 1] },
     ],
   },
   {
-    levelNumber: 7,
-    difficulty: 'MEDIUM',
-    parMoves: 3,
+    levelId: 'hexa_fit_06',
+    order: 6,
+    shape: [
+      [-3, 3],
+      [-2, 2],
+      [-2, 3],
+      [-1, -2],
+      [-1, -1],
+      [-1, 0],
+      [-1, 1],
+      [-1, 2],
+      [-1, 3],
+      [0, -3],
+      [0, -2],
+      [0, -1],
+      [0, 0],
+      [1, -1],
+    ],
     pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-          { q: 1, r: -1 },
-        ],
-      },
-      {
-        pieceId: 'p2',
-        cells: [
-          { q: 0, r: 1 },
-          { q: -1, r: 1 },
-        ],
-      },
-      {
-        pieceId: 'p3',
-        cells: [
-          { q: -1, r: 0 },
-          { q: 0, r: -1 },
-        ],
-      },
+      [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+      ],
+      [
+        [-1, 0],
+        [0, -2],
+        [0, -1],
+        [0, 0],
+      ],
+      [
+        [0, 0],
+        [1, -1],
+        [1, 0],
+        [2, 0],
+      ],
+      [
+        [-1, 0],
+        [0, 0],
+        [1, -1],
+      ],
+    ],
+    par: { moves: 10, seconds: 55 },
+    solution: [
+      { piece: 0, rotation: 0, origin: [0, -2] },
+      { piece: 1, rotation: 3, origin: [-1, 0] },
+      { piece: 2, rotation: 0, origin: [-3, 3] },
+      { piece: 3, rotation: 2, origin: [-1, -2] },
     ],
   },
   {
-    levelNumber: 8,
-    difficulty: 'MEDIUM',
-    parMoves: 3,
+    levelId: 'hexa_fit_07',
+    order: 7,
+    shape: [
+      [-3, 0],
+      [-3, 1],
+      [-2, -1],
+      [-2, 0],
+      [-2, 1],
+      [-1, -1],
+      [-1, 0],
+      [-1, 1],
+      [0, -2],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [1, -2],
+      [1, -1],
+      [1, 0],
+    ],
     pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-          { q: 2, r: 0 },
-        ],
-      },
-      {
-        pieceId: 'p2',
-        cells: [
-          { q: 0, r: 1 },
-          { q: 1, r: 1 },
-          { q: 2, r: 1 },
-        ],
-      },
-      {
-        pieceId: 'p3',
-        cells: [
-          { q: 0, r: 2 },
-          { q: 1, r: 2 },
-        ],
-      },
+      [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+      ],
+      [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+        [2, 0],
+      ],
+      [
+        [0, 0],
+        [1, -1],
+        [1, 0],
+      ],
+      [
+        [0, -1],
+        [0, 0],
+        [1, -2],
+      ],
+      [
+        [-1, 1],
+        [0, 0],
+      ],
+    ],
+    par: { moves: 11, seconds: 55 },
+    solution: [
+      { piece: 0, rotation: 0, origin: [0, -2] },
+      { piece: 1, rotation: 0, origin: [-1, 0] },
+      { piece: 2, rotation: 0, origin: [-3, 0] },
+      { piece: 3, rotation: 2, origin: [-1, -1] },
+      { piece: 4, rotation: 4, origin: [-3, 1] },
     ],
   },
   {
-    levelNumber: 9,
-    difficulty: 'MEDIUM',
-    parMoves: 4,
+    levelId: 'hexa_fit_08',
+    order: 8,
+    shape: [
+      [-3, 1],
+      [-2, -1],
+      [-2, 0],
+      [-2, 1],
+      [-1, -2],
+      [-1, -1],
+      [-1, 0],
+      [-1, 1],
+      [-1, 2],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [1, -1],
+      [1, 0],
+      [1, 1],
+      [2, -1],
+    ],
     pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-        ],
-      },
-      {
-        pieceId: 'p2',
-        cells: [
-          { q: 0, r: 1 },
-          { q: 1, r: 1 },
-        ],
-      },
-      {
-        pieceId: 'p3',
-        cells: [
-          { q: 2, r: -1 },
-          { q: 2, r: 0 },
-        ],
-      },
-      {
-        pieceId: 'p4',
-        cells: [
-          { q: -1, r: 1 },
-          { q: -1, r: 2 },
-        ],
-      },
+      [
+        [-1, -1],
+        [0, -1],
+        [0, 0],
+      ],
+      [
+        [0, 0],
+        [1, -1],
+        [1, 0],
+        [2, -1],
+      ],
+      [
+        [0, 0],
+        [1, -1],
+        [2, -2],
+      ],
+      [
+        [0, 0],
+        [1, -1],
+        [1, 0],
+      ],
+      [
+        [0, -1],
+        [0, 0],
+        [1, -2],
+        [1, -1],
+      ],
+    ],
+    par: { moves: 11, seconds: 55 },
+    solution: [
+      { piece: 0, rotation: 2, origin: [-2, 0] },
+      { piece: 1, rotation: 0, origin: [0, 0] },
+      { piece: 2, rotation: 1, origin: [-3, 1] },
+      { piece: 3, rotation: 0, origin: [-2, -1] },
+      { piece: 4, rotation: 1, origin: [-1, 2] },
     ],
   },
   {
-    levelNumber: 10,
-    difficulty: 'MEDIUM',
-    parMoves: 4,
-    pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-          { q: 0, r: 1 },
-        ],
-      },
-      {
-        pieceId: 'p2',
-        cells: [
-          { q: -1, r: 0 },
-          { q: -1, r: 1 },
-        ],
-      },
-      {
-        pieceId: 'p3',
-        cells: [
-          { q: 0, r: -1 },
-          { q: 1, r: -1 },
-        ],
-      },
-      {
-        pieceId: 'p4',
-        cells: [{ q: 1, r: 1 }],
-      },
+    levelId: 'hexa_fit_09',
+    order: 9,
+    shape: [
+      [-2, 0],
+      [-1, -3],
+      [-1, -2],
+      [-1, -1],
+      [-1, 0],
+      [0, -3],
+      [0, -2],
+      [0, -1],
+      [0, 0],
+      [1, -3],
+      [1, -2],
+      [1, -1],
+      [1, 0],
+      [2, -4],
+      [2, -3],
+      [2, -2],
+      [2, -1],
+      [2, 0],
+      [3, -1],
     ],
-  },
-  // HARD (11-15)
-  {
-    levelNumber: 11,
-    difficulty: 'HARD',
-    parMoves: 4,
     pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-          { q: 2, r: 0 },
-        ],
-      },
-      {
-        pieceId: 'p2',
-        cells: [
-          { q: 0, r: 1 },
-          { q: 1, r: 1 },
-          { q: 2, r: 1 },
-        ],
-      },
-      {
-        pieceId: 'p3',
-        cells: [
-          { q: 0, r: 2 },
-          { q: 1, r: 2 },
-        ],
-      },
-      {
-        pieceId: 'p4',
-        cells: [
-          { q: 2, r: 2 },
-          { q: 3, r: 1 },
-        ],
-      },
+      [
+        [-3, 1],
+        [-2, 0],
+        [-1, 0],
+        [0, 0],
+      ],
+      [
+        [0, 0],
+        [1, -1],
+        [1, 0],
+        [2, -1],
+      ],
+      [
+        [-1, 1],
+        [0, 0],
+        [0, 1],
+        [1, 1],
+      ],
+      [
+        [0, 0],
+        [1, -1],
+        [1, 0],
+        [2, -2],
+      ],
+      [
+        [0, -1],
+        [0, 0],
+        [1, -1],
+      ],
+    ],
+    par: { moves: 14, seconds: 65 },
+    solution: [
+      { piece: 0, rotation: 3, origin: [0, 0] },
+      { piece: 1, rotation: 0, origin: [-2, 0] },
+      { piece: 2, rotation: 4, origin: [1, -1] },
+      { piece: 3, rotation: 0, origin: [0, -2] },
+      { piece: 4, rotation: 2, origin: [-1, -3] },
     ],
   },
   {
-    levelNumber: 12,
-    difficulty: 'HARD',
-    parMoves: 4,
+    levelId: 'hexa_fit_10',
+    order: 10,
+    shape: [
+      [-3, 1],
+      [-3, 2],
+      [-2, 0],
+      [-2, 1],
+      [-2, 2],
+      [-1, 0],
+      [-1, 1],
+      [0, -3],
+      [0, -1],
+      [0, 0],
+      [1, -4],
+      [1, -3],
+      [1, -2],
+      [1, -1],
+      [2, -4],
+      [2, -3],
+      [2, -2],
+      [2, -1],
+      [3, -3],
+      [3, -2],
+    ],
     pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-          { q: 0, r: 1 },
-        ],
-      },
-      {
-        pieceId: 'p2',
-        cells: [
-          { q: 1, r: 1 },
-          { q: 2, r: 0 },
-          { q: 2, r: -1 },
-        ],
-      },
-      {
-        pieceId: 'p3',
-        cells: [
-          { q: -1, r: 1 },
-          { q: -1, r: 2 },
-          { q: 0, r: 2 },
-        ],
-      },
-      {
-        pieceId: 'p4',
-        cells: [
-          { q: 0, r: -1 },
-          { q: 1, r: -1 },
-        ],
-      },
+      [
+        [-1, 1],
+        [0, 0],
+        [1, 0],
+      ],
+      [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+      ],
+      [
+        [0, 0],
+        [1, 0],
+        [2, -1],
+      ],
+      [
+        [-1, 1],
+        [0, 0],
+        [0, 1],
+        [1, 0],
+      ],
+      [
+        [0, 0],
+        [1, -1],
+        [1, 0],
+        [2, -1],
+      ],
+      [
+        [-1, 0],
+        [0, -1],
+        [0, 0],
+      ],
+    ],
+    par: { moves: 15, seconds: 70 },
+    solution: [
+      { piece: 0, rotation: 5, origin: [-3, 1] },
+      { piece: 1, rotation: 4, origin: [0, -1] },
+      { piece: 2, rotation: 0, origin: [-1, 0] },
+      { piece: 3, rotation: 5, origin: [2, -2] },
+      { piece: 4, rotation: 0, origin: [0, -3] },
+      { piece: 5, rotation: 3, origin: [-2, 1] },
     ],
   },
   {
-    levelNumber: 13,
-    difficulty: 'HARD',
-    parMoves: 4,
+    levelId: 'hexa_fit_11',
+    order: 11,
+    shape: [
+      [-3, 2],
+      [-3, 3],
+      [-2, -1],
+      [-2, 0],
+      [-2, 1],
+      [-2, 2],
+      [-2, 3],
+      [-1, -1],
+      [-1, 0],
+      [-1, 1],
+      [-1, 2],
+      [0, -2],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [1, -2],
+      [1, -1],
+      [1, 0],
+      [1, 1],
+      [2, -1],
+      [2, 0],
+    ],
     pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-          { q: 2, r: 0 },
-        ],
-      },
-      {
-        pieceId: 'p2',
-        cells: [
-          { q: -1, r: 1 },
-          { q: 0, r: 1 },
-          { q: 1, r: 1 },
-        ],
-      },
-      {
-        pieceId: 'p3',
-        cells: [
-          { q: -1, r: 2 },
-          { q: 0, r: 2 },
-          { q: 1, r: 2 },
-        ],
-      },
-      {
-        pieceId: 'p4',
-        cells: [
-          { q: 2, r: 1 },
-          { q: 2, r: 2 },
-        ],
-      },
+      [
+        [0, -2],
+        [0, 0],
+        [1, -2],
+        [1, -1],
+      ],
+      [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+      ],
+      [
+        [-1, -2],
+        [0, -2],
+        [0, -1],
+        [0, 0],
+      ],
+      [
+        [0, 0],
+        [0, 2],
+        [1, 0],
+        [1, 1],
+      ],
+      [
+        [0, 0],
+        [1, 0],
+        [2, -1],
+        [3, -1],
+      ],
+      [
+        [-1, -1],
+        [0, -1],
+        [0, 0],
+      ],
+    ],
+    par: { moves: 14, seconds: 70 },
+    solution: [
+      { piece: 0, rotation: 2, origin: [-2, -1] },
+      { piece: 1, rotation: 0, origin: [-3, 2] },
+      { piece: 2, rotation: 1, origin: [0, 2] },
+      { piece: 3, rotation: 5, origin: [-1, -1] },
+      { piece: 4, rotation: 0, origin: [-2, 1] },
+      { piece: 5, rotation: 2, origin: [-2, 2] },
     ],
   },
   {
-    levelNumber: 14,
-    difficulty: 'HARD',
-    parMoves: 5,
+    levelId: 'hexa_fit_12',
+    order: 12,
+    shape: [
+      [-3, 3],
+      [-2, 1],
+      [-2, 2],
+      [-2, 3],
+      [-1, -2],
+      [-1, -1],
+      [-1, 0],
+      [-1, 1],
+      [-1, 2],
+      [0, -2],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [1, -3],
+      [1, -2],
+      [1, -1],
+      [1, 0],
+      [1, 1],
+      [2, -4],
+      [2, -3],
+      [2, -2],
+      [2, -1],
+      [3, -2],
+    ],
     pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-        ],
-      },
-      {
-        pieceId: 'p2',
-        cells: [
-          { q: 2, r: 0 },
-          { q: 2, r: 1 },
-          { q: 1, r: 1 },
-        ],
-      },
-      {
-        pieceId: 'p3',
-        cells: [
-          { q: 0, r: 1 },
-          { q: -1, r: 1 },
-          { q: -1, r: 0 },
-        ],
-      },
-      {
-        pieceId: 'p4',
-        cells: [
-          { q: 0, r: -1 },
-          { q: 1, r: -1 },
-        ],
-      },
-      {
-        pieceId: 'p5',
-        cells: [
-          { q: -1, r: 2 },
-          { q: 0, r: 2 },
-        ],
-      },
+      [
+        [0, -1],
+        [0, 0],
+        [1, -2],
+      ],
+      [
+        [0, -2],
+        [0, -1],
+        [0, 0],
+        [1, -1],
+      ],
+      [
+        [0, 0],
+        [1, -2],
+        [1, -1],
+      ],
+      [
+        [-2, -1],
+        [-1, -1],
+        [0, -1],
+        [0, 0],
+      ],
+      [
+        [0, -1],
+        [0, 0],
+        [1, -2],
+      ],
+      [
+        [-2, 0],
+        [-2, 1],
+        [-1, 0],
+        [0, 0],
+      ],
+      [
+        [0, 0],
+        [0, 1],
+        [1, 1],
+      ],
+    ],
+    par: { moves: 18, seconds: 85 },
+    solution: [
+      { piece: 0, rotation: 2, origin: [0, 0] },
+      { piece: 1, rotation: 1, origin: [0, -2] },
+      { piece: 2, rotation: 0, origin: [-3, 3] },
+      { piece: 3, rotation: 3, origin: [-1, -2] },
+      { piece: 4, rotation: 1, origin: [-2, 3] },
+      { piece: 5, rotation: 4, origin: [2, -3] },
+      { piece: 6, rotation: 0, origin: [-1, 0] },
     ],
   },
   {
-    levelNumber: 15,
-    difficulty: 'HARD',
-    parMoves: 5,
+    levelId: 'hexa_fit_13',
+    order: 13,
+    shape: [
+      [-4, 3],
+      [-3, 2],
+      [-3, 3],
+      [-2, 0],
+      [-2, 1],
+      [-2, 2],
+      [-2, 3],
+      [-1, -1],
+      [-1, 0],
+      [-1, 1],
+      [-1, 2],
+      [-1, 3],
+      [0, -2],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [1, -3],
+      [1, -2],
+      [1, -1],
+      [1, 0],
+      [1, 1],
+      [2, -2],
+      [2, -1],
+      [2, 0],
+      [2, 1],
+    ],
     pieces: [
-      {
-        pieceId: 'p1',
-        cells: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-          { q: 2, r: 0 },
-        ],
-      },
-      {
-        pieceId: 'p2',
-        cells: [
-          { q: 0, r: 1 },
-          { q: 1, r: 1 },
-        ],
-      },
-      {
-        pieceId: 'p3',
-        cells: [
-          { q: 2, r: 1 },
-          { q: 3, r: 0 },
-          { q: 3, r: -1 },
-        ],
-      },
-      {
-        pieceId: 'p4',
-        cells: [
-          { q: -1, r: 1 },
-          { q: -1, r: 2 },
-        ],
-      },
-      {
-        pieceId: 'p5',
-        cells: [
-          { q: 0, r: 2 },
-          { q: 1, r: 2 },
-        ],
-      },
+      [
+        [-1, 0],
+        [-1, 1],
+        [0, 0],
+        [0, 1],
+      ],
+      [
+        [-2, 3],
+        [-1, 1],
+        [-1, 2],
+        [0, 0],
+      ],
+      [
+        [0, -1],
+        [0, 0],
+        [1, 0],
+      ],
+      [
+        [0, -3],
+        [0, -2],
+        [0, -1],
+        [0, 0],
+      ],
+      [
+        [0, 0],
+        [1, 0],
+        [2, -1],
+        [2, 0],
+      ],
+      [
+        [-1, 1],
+        [-1, 2],
+        [0, 0],
+      ],
+      [
+        [-1, 1],
+        [0, 0],
+        [0, 1],
+        [1, 1],
+      ],
+    ],
+    par: { moves: 22, seconds: 95 },
+    solution: [
+      { piece: 0, rotation: 4, origin: [0, -2] },
+      { piece: 1, rotation: 3, origin: [-3, 2] },
+      { piece: 2, rotation: 1, origin: [-1, 2] },
+      { piece: 3, rotation: 3, origin: [2, -2] },
+      { piece: 4, rotation: 0, origin: [-4, 3] },
+      { piece: 5, rotation: 3, origin: [0, 2] },
+      { piece: 6, rotation: 5, origin: [-1, 0] },
+    ],
+  },
+  {
+    levelId: 'hexa_fit_14',
+    order: 14,
+    shape: [
+      [-3, 1],
+      [-3, 2],
+      [-3, 3],
+      [-3, 4],
+      [-3, 5],
+      [-2, -1],
+      [-2, 0],
+      [-2, 1],
+      [-2, 2],
+      [-2, 3],
+      [-2, 4],
+      [-2, 5],
+      [-1, -1],
+      [-1, 0],
+      [-1, 1],
+      [-1, 2],
+      [-1, 3],
+      [-1, 4],
+      [0, -2],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [0, 3],
+      [1, -1],
+      [1, 0],
+      [1, 1],
+      [1, 2],
+    ],
+    pieces: [
+      [
+        [0, -1],
+        [0, 0],
+        [1, 0],
+        [2, 0],
+      ],
+      [
+        [0, -1],
+        [0, 0],
+        [1, -1],
+      ],
+      [
+        [-1, 1],
+        [-1, 2],
+        [-1, 3],
+        [0, 0],
+      ],
+      [
+        [-1, 1],
+        [-1, 2],
+        [0, 0],
+      ],
+      [
+        [-2, 1],
+        [-1, 0],
+        [0, 0],
+        [1, -1],
+      ],
+      [
+        [0, 0],
+        [0, 1],
+        [0, 2],
+      ],
+      [
+        [0, 0],
+        [1, 0],
+        [2, -1],
+        [2, 0],
+      ],
+      [
+        [-1, -1],
+        [-1, 0],
+        [0, 0],
+      ],
+    ],
+    par: { moves: 22, seconds: 100 },
+    solution: [
+      { piece: 0, rotation: 1, origin: [0, 0] },
+      { piece: 1, rotation: 1, origin: [-3, 2] },
+      { piece: 2, rotation: 3, origin: [0, 3] },
+      { piece: 3, rotation: 5, origin: [-3, 4] },
+      { piece: 4, rotation: 2, origin: [-1, 0] },
+      { piece: 5, rotation: 0, origin: [-1, 2] },
+      { piece: 6, rotation: 5, origin: [-3, 1] },
+      { piece: 7, rotation: 3, origin: [-3, 3] },
+    ],
+  },
+  {
+    levelId: 'hexa_fit_15',
+    order: 15,
+    shape: [
+      [-4, 1],
+      [-3, 0],
+      [-3, 1],
+      [-3, 2],
+      [-2, -2],
+      [-2, -1],
+      [-2, 0],
+      [-2, 1],
+      [-2, 2],
+      [-1, -2],
+      [-1, -1],
+      [-1, 0],
+      [-1, 1],
+      [-1, 2],
+      [-1, 3],
+      [0, -2],
+      [0, -1],
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [1, -3],
+      [1, -2],
+      [1, -1],
+      [1, 0],
+      [1, 1],
+      [1, 2],
+      [2, -2],
+      [2, -1],
+      [2, 0],
+      [3, -1],
+    ],
+    pieces: [
+      [
+        [-3, 2],
+        [-2, 2],
+        [-1, 1],
+        [0, 0],
+      ],
+      [
+        [-2, 1],
+        [-2, 2],
+        [-1, 1],
+        [0, 0],
+      ],
+      [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+      ],
+      [
+        [-1, 0],
+        [0, -1],
+        [0, 0],
+      ],
+      [
+        [0, 0],
+        [1, 0],
+        [2, -1],
+      ],
+      [
+        [0, -1],
+        [0, 0],
+        [1, 0],
+      ],
+      [
+        [-2, 0],
+        [-2, 1],
+        [-1, 0],
+        [0, 0],
+      ],
+      [
+        [0, 0],
+        [1, -1],
+        [1, 0],
+      ],
+      [
+        [0, 0],
+        [1, -2],
+        [1, -1],
+      ],
+    ],
+    par: { moves: 27, seconds: 115 },
+    solution: [
+      { piece: 0, rotation: 4, origin: [-2, -2] },
+      { piece: 1, rotation: 3, origin: [-4, 1] },
+      { piece: 2, rotation: 5, origin: [-1, 1] },
+      { piece: 3, rotation: 3, origin: [2, -1] },
+      { piece: 4, rotation: 5, origin: [-2, 1] },
+      { piece: 5, rotation: 1, origin: [-1, 2] },
+      { piece: 6, rotation: 4, origin: [1, -3] },
+      { piece: 7, rotation: 0, origin: [0, 2] },
+      { piece: 8, rotation: 2, origin: [-3, 1] },
     ],
   },
 ];

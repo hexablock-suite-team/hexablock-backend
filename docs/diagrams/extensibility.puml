@@ -351,6 +351,9 @@ package "Extensiones LEVEL_BASED (Variante Activa + 4.ª Variante Futura)" as Le
       +figure: FitFigure (readonly Coord[])
       +pieces: readonly FitPiece[]
       +parMoves?: number
+      +parSeconds?: number
+      +levelId?: string
+      +solution?: readonly FitSolutionStep[]
       {static} +fromRaw(raw: unknown): FitLevelConfig
       +toJSON(): FitLevelConfigLiteral
     }
@@ -422,7 +425,7 @@ HexaMergeDescriptor -[#059669,bold]-> GameVariantRegistry : createDefault()\nreg
 GameVariantRegistry <-[#059669,bold]- HexaFitDescriptor : withVariant<FitLevelConfig>() en\ncreateLevelsVariantRegistry()
 ILevelConfigParser <|.[#059669,bold]. HexaFitLevelConfigParser : implementa ILevelConfigParser<FitLevelConfig>
 VariantLevelConfig <|.[#059669,bold]. FitLevelConfig : implementa VariantLevelConfig
-TableLevels <-[#059669,bold]- HexaFitLevelsSeeder : saveIfNotExists()\n>= 15 niveles en config jsonb
+TableLevels <-[#059669,bold]- HexaFitLevelsSeeder : upsert by (gameId, levelNumber)\n15 game levels in config jsonb
 
 ' 4.ª Variante futura hexa_sort (bordes y flechas punteadas -> centro)
 GameVariantRegistry <-[#EA580C,dashed,thickness=2]- HexaSortDescriptor : [1] withVariant<SortLevelConfig>(sortDescriptor)\n(sin tocar GameId ni núcleo)

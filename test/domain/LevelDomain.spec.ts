@@ -253,6 +253,89 @@ describe('Levels Pure Domain (UC-019)', () => {
     }
   });
 
+  it('should_parse_and_round_trip_par_seconds_level_id_and_solution_when_hexa_fit_config_has_them', () => {
+    // Given
+    const raw = {
+      ...validFitConfig(),
+      parSeconds: 35,
+      levelId: 'hexa_fit_01',
+      solution: [
+        { pieceId: 'p1', rotation: 0, origin: { q: 0, r: 0 } },
+        { pieceId: 'p2', rotation: 5, origin: { q: 0, r: 1 } },
+      ],
+    };
+
+    // When
+    const parsed = fitParser.parse(raw);
+    const serialized = fitParser.toJSON(parsed);
+
+    // Then
+    expect(parsed.parMoves).toBe(2);
+    expect(parsed.parSeconds).toBe(35);
+    expect(parsed.levelId).toBe('hexa_fit_01');
+    expect(parsed.solution).toHaveLength(2);
+    expect(parsed.solution![1].rotation).toBe(5);
+    expect(parsed.solution![1].origin.equals(Coord.of(0, 1))).toBe(true);
+    expect(serialized).toEqual(raw);
+  });
+
+  it('should_trim_level_id_when_it_has_surrounding_whitespace', () => {
+    // Given
+    const raw = { ...validFitConfig(), levelId: '  hexa_fit_02  ' };
+
+    // When
+    const parsed = fitParser.parse(raw);
+
+    // Then
+    expect(parsed.levelId).toBe('hexa_fit_02');
+  });
+
+  it('should_ignore_order_like_any_unknown_field_when_hexa_fit_config_contains_it', () => {
+    // Given
+    const raw = { ...validFitConfig(), order: 7 };
+
+    // When
+    const serialized = fitParser.toJSON(fitParser.parse(raw));
+
+    // Then
+    expect(serialized).not.toHaveProperty('order');
+    expect(serialized).toEqual(validFitConfig());
+  });
+
+  it('should_throw_invalid_level_config_error_when_par_seconds_level_id_or_solution_are_invalid', () => {
+    // Given
+    const step = (pieceId: unknown, rotation: unknown, origin: unknown = { q: 0, r: 0 }) => ({
+      pieceId,
+      rotation,
+      origin,
+    });
+    const invalidConfigs: unknown[] = [
+      { ...validFitConfig(), parSeconds: 0 },
+      { ...validFitConfig(), parSeconds: -5 },
+      { ...validFitConfig(), parSeconds: 2.5 },
+      { ...validFitConfig(), parSeconds: '35' },
+      { ...validFitConfig(), levelId: '' },
+      { ...validFitConfig(), levelId: '   ' },
+      { ...validFitConfig(), levelId: 12 },
+      { ...validFitConfig(), solution: [] },
+      { ...validFitConfig(), solution: [step('p1', 6)] },
+      { ...validFitConfig(), solution: [step('p1', -1)] },
+      { ...validFitConfig(), solution: [step('p1', 1.5)] },
+      { ...validFitConfig(), solution: [step('p9', 0)] },
+      { ...validFitConfig(), solution: [step('p1', 0), step('p1', 1)] },
+      { ...validFitConfig(), solution: [step('p1', 0, { q: 0.5, r: 0 })] },
+      { ...validFitConfig(), solution: ['p1'] },
+    ];
+
+    // When
+    const attempts = invalidConfigs.map((cfg) => () => fitParser.parse(cfg));
+
+    // Then
+    for (const attempt of attempts) {
+      expect(attempt).toThrow(InvalidLevelConfigError);
+    }
+  });
+
   it('should_create_bounded_generic_level_definition_and_reject_endless_variants_when_using_registry', () => {
     // Given
     const registry = createLevelsVariantRegistry();

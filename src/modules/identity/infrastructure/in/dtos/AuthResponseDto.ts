@@ -19,8 +19,11 @@ export class AuthSessionResponseDto {
   @ApiProperty({ example: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...' })
   public accessToken!: string;
 
-  @ApiProperty({ example: 3600 })
+  @ApiProperty({ example: 86400 })
   public expiresInSeconds!: number;
+
+  @ApiProperty({ example: '2026-11-30T12:00:00.000Z' })
+  public expiresAt!: string;
 
   @ApiProperty({ type: AuthenticatedUserDto })
   public user!: AuthenticatedUserDto;

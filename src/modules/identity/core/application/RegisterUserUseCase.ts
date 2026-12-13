@@ -46,6 +46,7 @@ export class RegisterUserUseCase implements IRegisterUserUseCase {
       throw new DuplicateAccountError('Username is already taken.');
     }
 
+    const now = this.clock.now();
     const passwordHash = await this.passwordHasher.hash(command.password);
     const user = User.create({
       id: UserId.of(this.idGenerator.generate()),
@@ -53,11 +54,11 @@ export class RegisterUserUseCase implements IRegisterUserUseCase {
       email,
       passwordHash,
       role: UserRole.PLAYER,
-      createdAt: this.clock.now(),
+      createdAt: now,
     });
 
     await this.userRepository.save(user);
 
-    return issueAuthSession(user, this.tokenService);
+    return issueAuthSession(user, this.tokenService, now);
   }
 }

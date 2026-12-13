@@ -125,6 +125,7 @@ describe('Auth Client-Backend Contract Fixture (RNF-07, PostgreSQL 16)', () => {
     expect(registerRes.body.expiresInSeconds).toBe(
       register.expectedResponseShape.expectedExpiresInSeconds,
     );
+    expect(registerRes.body.expiresAt).toBe('2026-11-30T12:00:00.000Z');
 
     expect(loginRes.status).toBe(login.successStatus);
     for (const key of login.expectedResponseShape.requiredTopLevelKeys) {
@@ -133,6 +134,7 @@ describe('Auth Client-Backend Contract Fixture (RNF-07, PostgreSQL 16)', () => {
     expect(loginRes.body.expiresInSeconds).toBe(
       login.expectedResponseShape.expectedExpiresInSeconds,
     );
+    expect(loginRes.body.expiresAt).toBe('2026-11-30T12:00:00.000Z');
 
     expect(logoutRes.status).toBe(logout.successStatus);
     for (const key of logout.expectedResponseShape.requiredTopLevelKeys) {

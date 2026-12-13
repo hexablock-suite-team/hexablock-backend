@@ -10,5 +10,6 @@ export interface AuthenticatedUserView {
 export interface AuthSessionResult {
   readonly accessToken: string;
   readonly expiresInSeconds: number;
+  readonly expiresAt: string;
   readonly user: AuthenticatedUserView;
 }

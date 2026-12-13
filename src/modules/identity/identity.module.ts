@@ -59,12 +59,13 @@ import {
       provide: LOGIN_USER_USE_CASE,
       name: 'LoginUserUseCase',
       audit: true,
-      inject: [USER_REPOSITORY_PORT, PASSWORD_HASHER_PORT, TOKEN_SERVICE_PORT],
+      inject: [USER_REPOSITORY_PORT, PASSWORD_HASHER_PORT, TOKEN_SERVICE_PORT, CLOCK_PORT],
       useFactory: (
         userRepository: IUserRepository,
         passwordHasher: IPasswordHasher,
         tokenService: ITokenService,
-      ) => new LoginUserUseCase(userRepository, passwordHasher, tokenService),
+        clock: IClock,
+      ) => new LoginUserUseCase(userRepository, passwordHasher, tokenService, clock),
     }),
     provideUseCaseWithAop({
       provide: LOGOUT_USER_USE_CASE,

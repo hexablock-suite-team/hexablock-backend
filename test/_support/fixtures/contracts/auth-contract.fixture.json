@@ -12,7 +12,7 @@
         "password": "StrongPass123!"
       },
       "expectedResponseShape": {
-        "requiredTopLevelKeys": ["accessToken", "expiresInSeconds", "user"],
+        "requiredTopLevelKeys": ["accessToken", "expiresInSeconds", "expiresAt", "user"],
         "requiredUserKeys": ["id", "username", "email", "role"],
         "forbiddenKeys": ["password", "passwordHash"],
         "expectedNormalizedEmail": "ana@example.com",
@@ -29,7 +29,7 @@
         "password": "StrongPass123!"
       },
       "expectedResponseShape": {
-        "requiredTopLevelKeys": ["accessToken", "expiresInSeconds", "user"],
+        "requiredTopLevelKeys": ["accessToken", "expiresInSeconds", "expiresAt", "user"],
         "requiredUserKeys": ["id", "username", "email", "role"],
         "forbiddenKeys": ["password", "passwordHash"],
         "expectedExpiresInSeconds": 86400

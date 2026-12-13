@@ -1,6 +1,7 @@
 # HexaBlock Suite — Backend API
 
 [![CI](https://github.com/hexablock-suite-team/hexablock-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/hexablock-suite-team/hexablock-backend/actions/workflows/ci.yml)
+![Tests](https://img.shields.io/badge/Tests-Unit_%7C_Integration_%7C_Contract-16a34a)
 ![NestJS](https://img.shields.io/badge/NestJS-TypeScript-E0234E?logo=nestjs&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql&logoColor=white)
 ![Architecture](https://img.shields.io/badge/Architecture-5--Zone_Hexagonal-2e75b6)
@@ -26,8 +27,8 @@ All endpoints return typed JSON DTOs directly on `2xx` responses and a uniform e
 | Method | Route | Auth | Success | Errors |
 | :--- | :--- | :---: | :--- | :--- |
 | `GET` | `/api/health` | — | `200` `{ status, timestamp }` | — |
-| `POST` | `/api/v1/auth/register` | — | `201` `{ accessToken, expiresInSeconds, user }` | `400` · `409` · `429` |
-| `POST` | `/api/v1/auth/login` | — | `200` `{ accessToken, expiresInSeconds, user }` | `400` · `401` · `429` |
+| `POST` | `/api/v1/auth/register` | — | `201` `{ accessToken, expiresInSeconds, expiresAt, user }` | `400` · `409` · `429` |
+| `POST` | `/api/v1/auth/login` | — | `200` `{ accessToken, expiresInSeconds, expiresAt, user }` | `400` · `401` · `429` |
 | `POST` | `/api/v1/auth/logout` | 🔒 Bearer | `200` `{ loggedOut, timestamp }` | `401` |
 | `GET` | `/api/v1/auth/me` | 🔒 Bearer | `200` `AuthenticatedUserDto` | `401` |
 | `GET` | `/api/v1/progress` *(optional `?gameId=`)* | 🔒 Bearer | `200` `{ items: PlayerProgressResponseDto[] }` | `400` · `401` |
@@ -35,7 +36,7 @@ All endpoints return typed JSON DTOs directly on `2xx` responses and a uniform e
 | `GET` | `/api/v1/leaderboard?gameId=&levelNumber=&limit=&offset=` | 🔓 Optional Bearer | `200` `GetLeaderboardResponseDto` *(guest -> `currentPlayer: null`)* | `400` · `401` |
 | `GET` | `/api/v1/levels?gameId=hexa_fit` *(supports `If-None-Match`)* | — | `200` `LevelDefinitionResponseDto[]` · `304` | `400` |
 | `POST` | `/api/v1/levels` | 🔒 Bearer (`ADMIN`) | `201` `LevelDefinitionResponseDto` (`v1`) | `400` · `401` · `403` · `409` |
-| `PUT` | `/api/v1/levels/:gameId/:levelNumber` | 🔒 Bearer (`ADMIN`) | `200` `LevelDefinitionResponseDto` (`v+1`) | `400` · `401` · `403` · `404` |
+| `PUT` | `/api/v1/levels/:gameId/:levelNumber` | 🔒 Bearer (`ADMIN`) | `200` `LevelDefinitionResponseDto` (`v+1`) | `400` · `401` · `403` · `404` · `409` |
 
 ---
 
@@ -86,7 +87,7 @@ Rather than passing untyped `Record<string, unknown>` payloads through domain ag
 
 **Why `TConfig extends VariantLevelConfig`?** The upper bound guarantees compile-time type safety and pure-domain invariant enforcement for each variant's configuration while keeping generic use cases (`ListLevelsUseCase`, `PublishLevelUseCase`, `UpdateLevelUseCase`), repositories (`ILevelRepository`, `PostgresLevelRepository`), and PostgreSQL `JSONB` persistence completely variant-agnostic.
 
-**Reference instantiation (`hexa_fit`):** `FitLevelConfig` (`src/modules/levels/core/domain/value-objects/FitLevelConfig.ts`) implements `VariantLevelConfig` (`kind = 'hexa_fit'`), validating duplicate-free axial `Coord` geometry and `sum(piece.cells.length) === figure.cells.length`; `HexaFitLevelConfigParser` (`src/modules/levels/core/domain/validators/HexaFitLevelConfigParser.ts`) implements `ILevelConfigParser<FitLevelConfig>` and is registered in `createLevelsVariantRegistry()`.
+**Reference instantiation (`hexa_fit`):** `FitLevelConfig` (`src/modules/levels/core/domain/value-objects/FitLevelConfig.ts`) implements `VariantLevelConfig` (`kind = 'hexa_fit'`), validating duplicate-free axial `Coord` geometry, `sum(piece.cells.length) === figure.cells.length`, optional `parMoves`/`parSeconds`, optional per-variant unique `levelId` (enforced via PostgreSQL partial unique index as `409 DUPLICATE_LEVEL_ID`), and optional `solution` steps; `HexaFitLevelConfigParser` (`src/modules/levels/core/domain/validators/HexaFitLevelConfigParser.ts`) implements `ILevelConfigParser<FitLevelConfig>` and is registered in `createLevelsVariantRegistry()`.
 
 **Slug validation vs. capability registry:** `GameId.of(raw)` (`src/shared/core/domain/value-objects/GameId.ts`) validates canonical slug syntax only (`^[a-z][a-z0-9_]{1,31}$`) without hardcoding active variants. `GameVariantRegistry` (`src/shared/core/domain/registry/GameVariantRegistry.ts`) is the single source of truth for supported **GameVariant**s, play modes (`ENDLESS` vs `LEVEL_BASED`), leaderboard capabilities, and level parsers. Adding a fourth **GameVariant** requires **only** registering a new `GameVariantDescriptor` (and optional `ILevelConfigParser<TConfig>` / seed fixtures), with **zero modifications** to generic use cases, controllers, or PostgreSQL tables (verified by [test/application/VariantExtensibility.spec.ts](test/application/VariantExtensibility.spec.ts)).
 
@@ -104,10 +105,10 @@ Pattern selection follows pragmatism over GoF quotas ([ADR-0008](docs/adr/0008-b
 
 | Category | Pattern | Where Applied | Justification |
 |---|---|---|---|
-| Behavioral | **Strategy & Registry** | `GameVariantRegistry`, `ILevelConfigParser<TConfig>`, `HexaFitLevelConfigParser` | Resolves endless vs. level-based **Progress**, **LeaderboardEntry**, and **LevelDefinition** rules (`hexa_fit` piece area == figure area) polymorphically by `GameId` without conditionals in use cases. |
-| Structural | **Decorator / Proxy (AOP)** | `ErrorHandlingUseCaseDecorator`, `LoggingUseCaseDecorator`, `MetricsUseCaseDecorator`, `AuditUseCaseDecorator` | Wraps any `IUseCase<TCommand, TResult>` with cross-cutting concerns without external AOP libraries (`RNF-08`). |
-| Structural | **Adapter & Data Mapper** | `Postgres*Repository`, `*Mapper`, `JwtTokenAdapter`, `BcryptPasswordHasher` | Isolates PostgreSQL TypeORM entities, `bcryptjs`, and `@nestjs/jwt` behind Driven Ports (`DIP`). |
-| Creational (Test) | **Object Mother & Testing API** | `*Mother`, `*TestingApi` | Decouples 3-level living specifications in `test/application/` from SUT constructor and Driven Port wiring. |
+| Behavioral | **Strategy & Registry** | [GameVariantRegistry](src/shared/core/domain/registry/GameVariantRegistry.ts), [HexaFitLevelConfigParser](src/modules/levels/core/domain/validators/HexaFitLevelConfigParser.ts) (`ILevelConfigParser<TConfig>`) | Resolves endless vs. level-based **Progress**, **LeaderboardEntry**, and **LevelDefinition** rules (`hexa_fit` piece area == figure area) polymorphically by `GameId` without conditionals in use cases. |
+| Structural | **Decorator / Proxy (AOP)** | [decorateUseCase](src/shared/core/application/aop/decorateUseCase.ts), [ErrorHandlingUseCaseDecorator](src/shared/core/application/aop/ErrorHandlingUseCaseDecorator.ts), [LoggingUseCaseDecorator](src/shared/core/application/aop/LoggingUseCaseDecorator.ts), [MetricsUseCaseDecorator](src/shared/core/application/aop/MetricsUseCaseDecorator.ts), [AuditUseCaseDecorator](src/shared/core/application/aop/AuditUseCaseDecorator.ts) | Wraps any `IUseCase<TCommand, TResult>` with cross-cutting concerns without external AOP libraries (`RNF-08`). |
+| Structural | **Adapter & Data Mapper** | [PostgresPlayerProgressRepository](src/modules/progress/infrastructure/out/PostgresPlayerProgressRepository.ts), [ProgressMapper](src/modules/progress/infrastructure/out/ProgressMapper.ts), [JwtTokenService](src/modules/identity/infrastructure/out/JwtTokenService.ts), [BcryptPasswordHasher](src/modules/identity/infrastructure/out/BcryptPasswordHasher.ts) | Isolates PostgreSQL TypeORM entities, `bcryptjs`, and `@nestjs/jwt` behind Driven Ports (`DIP`). |
+| Creational (Test) | **Object Mother & Testing API** | [ProgressMother](test/_support/mothers/ProgressMother.ts), [ProgressTestingApi](test/_support/api/ProgressTestingApi.ts) (`*Mother`, `*TestingApi`) | Decouples 3-level living specifications in `test/application/` from SUT constructor and Driven Port wiring. |
 
 ---
 
@@ -123,7 +124,14 @@ Pattern selection follows pragmatism over GoF quotas ([ADR-0008](docs/adr/0008-b
 
 ## Aspect-Oriented Programming (AOP)
 
-Cross-cutting concerns (`RNF-08`) are implemented via **SOLID Use-Case Decorators** over `IUseCase<TCommand, TResult>` with zero external AOP libraries, secret redaction on inputs/outputs, and zero logger calls inside `core/domain/` or core use-case classes.
+Cross-cutting concerns (`RNF-08`) are implemented via **SOLID Use-Case Decorators** over [IUseCase](src/shared/ports/in/IUseCase.ts) (`IUseCase<TCommand, TResult>`) with zero external AOP libraries and zero logger calls inside `core/domain/` or concrete use cases. Every Driving Port is wrapped in the module composition root via `provideUseCaseWithAop` ([shared.module.ts](src/shared/shared.module.ts)) -> [decorateUseCase.ts](src/shared/core/application/aop/decorateUseCase.ts) in the following chain:
+
+1. **[ErrorHandlingUseCaseDecorator](src/shared/core/application/aop/ErrorHandlingUseCaseDecorator.ts):** Centralizes error logging and rethrows domain errors cleanly without polluting business logic.
+2. **[LoggingUseCaseDecorator](src/shared/core/application/aop/LoggingUseCaseDecorator.ts):** Records structured entry/exit/duration traces using [redactSensitiveFields.ts](src/shared/core/application/aop/redactSensitiveFields.ts) to mask passwords, hashes, and JWT tokens.
+3. **[MetricsUseCaseDecorator](src/shared/core/application/aop/MetricsUseCaseDecorator.ts):** Measures execution duration and success/failure counts per use case.
+4. **[AuditUseCaseDecorator](src/shared/core/application/aop/AuditUseCaseDecorator.ts):** Emits audit records on security-sensitive operations (registration, login, and admin level publishing/updates).
+
+Because all aspects target the generic `IUseCase` contract, they apply automatically to every active **GameVariant** (`hexa_lines`, `hexa_fit`, `hexa_merge`) and any future registered variant (`OCP`, `DIP`), verified in [AuthAopDecorators.spec.ts](test/application/AuthAopDecorators.spec.ts).
 
 ---
 
@@ -161,15 +169,20 @@ Configure the container runtime with environment variables injected by your clou
 | `DATABASE_URL` | PostgreSQL 16 connection URI for managed cloud database | `postgresql://<user>:<password>@<host>:5432/<db>` |
 | `DB_SSL` | Enable PostgreSQL TLS connection (`ssl: { rejectUnauthorized: false }`) | `true` (cloud managed PostgreSQL) |
 | `CORS_ORIGIN` | Comma-separated allowed browser origins (omitted = reflect origin) | `https://app.example.com,https://admin.example.com` |
-| `SEED_ON_BOOT` | Run idempotent migrations and starter **LevelDefinition** seeding on startup and the default ADMIN| `true` |
+| `SEED_ON_BOOT` | Run idempotent migrations, starter **LevelDefinition** seeding, and default `ADMIN` bootstrap on startup | `true` |
 | `JWT_SECRET` | High-entropy signing secret injected via platform secret manager (never commit) | `<injected-by-secret-manager>` |
 | `ADMIN_BOOTSTRAP_EMAIL` | Email of the default `ADMIN` created when `SEED_ON_BOOT=true` | `admin@example.com` |
 | `ADMIN_BOOTSTRAP_USERNAME` | Username of the default `ADMIN` (3–32 chars: letters, digits, `_` `.` `-`) | `admin` |
 | `ADMIN_BOOTSTRAP_PASSWORD` | Initial password of the default `ADMIN`, injected via secret manager (never commit) | `<injected-by-secret-manager>` |
 
+#### Platform Quick Notes (Render + Supabase / Heroku)
+
+- **Render (Docker) + Supabase (PostgreSQL 16):** Create a Render Web Service pointed at this repository (`Runtime: Docker`, `Health Check Path: /api/health`). In Supabase, use the **Session Pooler** URI (port `5432`) or Direct connection — **not** the Transaction Pooler (port `6543`), because TypeORM migrations and `SELECT ... FOR UPDATE` transactions require session-level connections — and set `DB_SSL=true`, `SEED_ON_BOOT=true`, and `JWT_SECRET`.
+- **Heroku (Node.js buildpack):** The repository includes a root `Procfile` (`web: node dist/main`). Provision Heroku Postgres (or Supabase Session Pooler), set `DB_SSL=true`, `SEED_ON_BOOT=true`, and `JWT_SECRET`, and deploy; Heroku automatically runs `npm run build` and starts `web`.
+
 ### Default admin account
 
-The backend creates its first ADMIN account  on startup through AdminBootstrapSeeder (UC-012). It runs only when SEED_ON_BOOT=true and ADMIN_BOOTSTRAP_EMAIL, ADMIN_BOOTSTRAP_USERNAME and ADMIN_BOOTSTRAP_PASSWORD are all set, otherwise it is skipped. Seeding id idempotent: if an account with that email or username already exists, it is left untouched if it is already an admin, or promoted to admin while keeping its own password. The password is never reset from the environment. 
+The backend creates its first `ADMIN` account on startup through `AdminBootstrapSeeder` (`UC-012`). It runs only when `SEED_ON_BOOT=true` and `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_USERNAME`, and `ADMIN_BOOTSTRAP_PASSWORD` are all set; otherwise it is skipped. Seeding is idempotent: if an account with that email or username already exists, it is left untouched if it is already an admin, or promoted to admin while keeping its own password. The password is never reset from the environment. 
 - **Locally:** copy `.env.example` to `.env`, set the three `ADMIN_BOOTSTRAP_*` values and start the app.
 - **In production:** set the same variables as secrets in the hosting provider (never commit them) and deploy with `SEED_ON_BOOT=true`.
 

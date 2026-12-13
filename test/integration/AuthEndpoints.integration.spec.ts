@@ -70,6 +70,7 @@ describe('Auth HTTP Endpoints (Supertest + PostgreSQL 16)', () => {
     expect(response.status).toBe(201);
     expect(typeof response.body.accessToken).toBe('string');
     expect(response.body.expiresInSeconds).toBe(86400);
+    expect(response.body.expiresAt).toBe('2026-11-30T12:00:00.000Z');
     expect(response.body.user).toEqual({
       id: expect.any(String),
       username: 'Ana_Player',
@@ -174,6 +175,7 @@ describe('Auth HTTP Endpoints (Supertest + PostgreSQL 16)', () => {
     // Then
     expect(loginByEmail.status).toBe(200);
     expect(loginByEmail.body.expiresInSeconds).toBe(86400);
+    expect(loginByEmail.body.expiresAt).toBe('2026-11-30T12:00:00.000Z');
     expect(loginByUsername.status).toBe(200);
     expect(meResponse.status).toBe(200);
     expect(meResponse.body).toEqual({

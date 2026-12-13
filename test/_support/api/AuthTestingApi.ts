@@ -52,6 +52,7 @@ export class AuthTestingApi {
       this.userRepository,
       this.passwordHasher,
       this.tokenService,
+      this.clock,
     );
     this.logoutUseCase = new LogoutUserUseCase(this.clock);
   }
@@ -125,6 +126,9 @@ export class AuthTestingApi {
     expect(this.lastSession).toEqual({
       accessToken: expect.stringContaining(expected.id),
       expiresInSeconds: expected.expiresInSeconds,
+      expiresAt: new Date(
+        new Date('2026-11-29T12:00:00.000Z').getTime() + expected.expiresInSeconds * 1000,
+      ).toISOString(),
       user: {
         id: expected.id,
         username: expected.username,

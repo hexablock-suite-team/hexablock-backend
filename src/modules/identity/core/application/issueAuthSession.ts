@@ -8,6 +8,7 @@ import { User } from '../domain';
 export async function issueAuthSession(
   user: User,
   tokenService: ITokenService,
+  issuedAt: Date,
 ): Promise<AuthSessionResult> {
   const issued = await tokenService.issueAccessToken({
     sub: user.id.value,
@@ -16,9 +17,12 @@ export async function issueAuthSession(
     role: user.role.value,
   });
 
+  const expiresAt = new Date(issuedAt.getTime() + issued.expiresInSeconds * 1000).toISOString();
+
   return {
     accessToken: issued.accessToken,
     expiresInSeconds: issued.expiresInSeconds,
+    expiresAt,
     user: {
       id: user.id.value,
       username: user.username.value,

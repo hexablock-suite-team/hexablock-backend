@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" version="24.7.0">
+  <diagram id="clean-hexagonal-overview" name="Clean + 5-Zone Hexagonal">
+    <mxGraphModel dx="1520" dy="920" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1520" pageHeight="920" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c2" value="&lt;b&gt;HexaBlock Suite Backend — Clean Architecture + 5-Zone Modular Hexagonal Layers (ADR-0005)&lt;/b&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#0F172A;strokeWidth=1.5;fontColor=#FFFFFF;fontFamily=Segoe UI;fontSize=18;align=center;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="1460" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;Dependency Rule (Inward Only): Frameworks &amp;amp; Drivers -&amp;gt; Interface Adapters / Ports -&amp;gt; Use Cases &amp;amp; AOP -&amp;gt; Core Domain (0 external imports). Enforced in CI by tool/check_architecture.py.&lt;/b&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#1E3A8A;fontFamily=Segoe UI;fontSize=13;align=center;" vertex="1" parent="1">
+          <mxGeometry x="30" y="80" width="1460" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="&lt;b&gt;Clean Layer 4: Frameworks &amp;amp; Drivers  |  Hexagonal Zones 4 &amp;amp; 5 (infrastructure/in &amp;amp; infrastructure/out + *.module.ts)&lt;/b&gt;" style="swimlane;startSize=34;rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#F8FAFC;strokeColor=#475569;strokeWidth=2.0;fontColor=#1E293B;fontFamily=Segoe UI;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="140" width="1460" height="680" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="&lt;b&gt;Zone 4: Primary Adapters (In)&lt;/b&gt;&lt;br&gt;• AuthController (/api/v1/auth)&lt;br&gt;• ProgressController (/v1/progress)&lt;br&gt;• LeaderboardController&lt;br&gt;• LevelsController (/v1/levels)&lt;br&gt;• HealthController (/api/health)&lt;br&gt;• Swagger OpenAPI (/api/docs)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#0284C7;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c4">
+          <mxGeometry x="20" y="55" width="250" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="&lt;b&gt;HTTP Guards, Pipes &amp;amp; Filter&lt;/b&gt;&lt;br&gt;• JwtAuthGuard (Bearer 24h)&lt;br&gt;• OptionalJwtAuthGuard (Guest)&lt;br&gt;• RolesGuard (@Roles ADMIN)&lt;br&gt;• ValidationPipe (whitelist)&lt;br&gt;• @nestjs/throttler (Rate Limit)&lt;br&gt;• DomainExceptionFilter (16 codes)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#E0F2FE;strokeColor=#0284C7;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c4">
+          <mxGeometry x="20" y="330" width="250" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="&lt;b&gt;Zone 5: Secondary Adapters (PG 16)&lt;/b&gt;&lt;br&gt;• PostgresUserRepository&lt;br&gt;• PostgresPlayerProgressRepository&lt;br&gt;  (SELECT ... FOR UPDATE)&lt;br&gt;• PostgresLeaderboardQueryAdapter&lt;br&gt;  (ROW_NUMBER() CTE)&lt;br&gt;• PostgresLevelRepository&lt;br&gt;  (JSONB + 409 partial index)&lt;br&gt;• *OrmEntity + *Mapper" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#7E22CE;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c4">
+          <mxGeometry x="1190" y="55" width="250" height="275" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" value="&lt;b&gt;Security, Clock &amp;amp; Seeders&lt;/b&gt;&lt;br&gt;• BcryptPasswordHasher&lt;br&gt;• JwtTokenService (@nestjs/jwt)&lt;br&gt;• SystemClock / CryptoUuidGenerator&lt;br&gt;• 4 TypeORM Migrations&lt;br&gt;• AdminBootstrapSeeder&lt;br&gt;• HexaFitLevelsSeeder (15 real)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#7E22CE;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c4">
+          <mxGeometry x="1190" y="355" width="250" height="205" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" value="&lt;b&gt;Clean Layer 3: Interface Adapters &amp;amp; Ports  |  Hexagonal Zones 2a &amp;amp; 2b (ports/in &amp;amp; ports/out — Pure TS)&lt;/b&gt;" style="swimlane;startSize=34;rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=2.0;fontColor=#92400E;fontFamily=Segoe UI;fontSize=14;fontStyle=1;" vertex="1" parent="c4">
+          <mxGeometry x="300" y="55" width="860" height="595" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" value="&lt;b&gt;Zone 2a: Driving Ports&lt;/b&gt;&lt;br&gt;IUseCase&amp;lt;TCommand, TResult&amp;gt;&lt;br&gt;&lt;br&gt;• IRegisterUserUseCase&lt;br&gt;• ILoginUserUseCase&lt;br&gt;• ILogoutUserUseCase&lt;br&gt;• ISyncProgressUseCase&lt;br&gt;• IGetPlayerProgressUseCase&lt;br&gt;• IGetLeaderboardUseCase&lt;br&gt;• IList / IPublish / IUpdateLevel" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c9">
+          <mxGeometry x="18" y="52" width="195" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" value="&lt;b&gt;Zone 2b: Driven Ports&lt;/b&gt;&lt;br&gt;• IUserRepository&lt;br&gt;• IPlayerProgressRepository&lt;br&gt;• ILeaderboardQueryPort&lt;br&gt;• ILevelRepository&lt;br&gt;&lt;br&gt;• IPasswordHasher&lt;br&gt;• ITokenService&lt;br&gt;• IClock / IIdGenerator&lt;br&gt;• ILoggerPort / IMetricsPort / IAuditPort" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c9">
+          <mxGeometry x="647" y="52" width="195" height="285" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" value="&lt;b&gt;Clean Layer 2: Application &amp;amp; AOP  |  Zone 3&lt;/b&gt;" style="swimlane;startSize=34;rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#15803D;strokeWidth=2.0;fontColor=#166534;fontFamily=Segoe UI;fontSize=14;fontStyle=1;" vertex="1" parent="c9">
+          <mxGeometry x="230" y="52" width="400" height="520" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" value="&lt;b&gt;SOLID AOP Decorators (0 AOP libraries, RNF-08)&lt;/b&gt;&lt;br&gt;ErrorHandling -&amp;gt; Logging (redactSensitiveFields)&lt;br&gt;-&amp;gt; Metrics -&amp;gt; [Audit] -&amp;gt; ConcreteUseCase" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#D1FAE5;strokeColor=#047857;strokeWidth=1.8;fontColor=#064E3B;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c12">
+          <mxGeometry x="18" y="48" width="364" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" value="&lt;b&gt;9 Pure TypeScript Use Cases (3 Bounded Contexts)&lt;/b&gt;&lt;br&gt;Identity: Register / Login / Logout&lt;br&gt;Progress: SyncProgress / GetProgress / GetLeaderboard&lt;br&gt;Levels: ListLevels / PublishLevel / UpdateLevel" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c12">
+          <mxGeometry x="18" y="152" width="364" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" value="&lt;b&gt;Clean Layer 1: Core Domain  |  Zone 1 (Center)&lt;/b&gt;" style="swimlane;startSize=34;rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#B91C1C;strokeWidth=2.5;fontColor=#991B1B;fontFamily=Segoe UI;fontSize=14;fontStyle=1;" vertex="1" parent="c12">
+          <mxGeometry x="18" y="265" width="364" height="238" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" value="&lt;b&gt;Shared Kernel &amp;amp; Bounded Generics&lt;/b&gt;&lt;br&gt;GameId | UserId | UserRole | DomainError&lt;br&gt;GameVariantRegistry | VariantLevelConfig&lt;br&gt;ILevelConfigParser&amp;lt;TConfig extends VariantLevelConfig&amp;gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=1.8;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c15">
+          <mxGeometry x="14" y="46" width="336" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" value="&lt;b&gt;Immutable Aggregates &amp;amp; Policies&lt;/b&gt;&lt;br&gt;User | PlayerProgress + LevelRecord | LeaderboardEntry&lt;br&gt;LevelDefinition&amp;lt;TConfig&amp;gt; | FitLevelConfig + Coord(q,r)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#B91C1C;strokeWidth=1.8;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c15">
+          <mxGeometry x="14" y="148" width="336" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" value="&lt;b&gt;Strict Cross-Module Isolation: identity, progress, and levels never import each other&amp;#x27;s core/ or infrastructure/ (verified in CI by python tool/check_architecture.py).&lt;/b&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=1.5;fontColor=#78350F;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="1">
+          <mxGeometry x="30" y="838" width="1460" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="calls" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0284C7;strokeWidth=2;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;" edge="1" parent="1" source="c5" target="c10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="implements" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7E22CE;strokeWidth=2;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0.0;exitY=0.5;entryX=1.0;entryY=0.5;dashed=1;" edge="1" parent="1" source="c7" target="c11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="implements" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7E22CE;strokeWidth=2;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0.0;exitY=0.35;entryX=1.0;entryY=0.85;dashed=1;" edge="1" parent="1" source="c8" target="c11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="ITokenService" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#64748B;strokeWidth=2;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.9;entryX=0.5;entryY=1.0;dashed=1;" edge="1" parent="1" source="c6" target="c11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

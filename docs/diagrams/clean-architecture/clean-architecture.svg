@@ -1,0 +1,120 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 920" width="1520" height="920" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow-0284C7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284C7" />
+    </marker>
+    <marker id="arrow-334155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+    </marker>
+    <marker id="arrow-64748B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B" />
+    </marker>
+    <marker id="arrow-7E22CE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7E22CE" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1520" height="920" fill="#FFFFFF" />
+  <rect x="30" y="20" width="1460" height="48" rx="8" ry="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5" />
+  <text x="760" y="51" fill="#FFFFFF" font-size="18" font-weight="700" text-anchor="middle">HexaBlock Suite Backend — Clean Architecture + 5-Zone Modular Hexagonal Layers (ADR-0005)</text>
+  <rect x="30" y="80" width="1460" height="42" rx="8" ry="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5" />
+  <text x="760" y="105" fill="#1E3A8A" font-size="13" font-weight="700" text-anchor="middle">Dependency Rule (Inward Only): Frameworks &amp; Drivers -&gt; Interface Adapters / Ports -&gt; Use Cases &amp; AOP -&gt; Core Domain (0 external imports). Enforced in CI by tool/check_architecture.py.</text>
+  <rect x="30" y="140" width="1460" height="680" rx="8" ry="8" fill="#F8FAFC" stroke="#475569" stroke-width="2.0" />
+  <path d="M 38 140 H 1482 Q 1490 140 1490 148 V 174 H 30 V 148 Q 30 140 38 140 Z" fill="#E2E8F0" stroke="#475569" stroke-width="2.0" />
+  <text x="44" y="162" fill="#1E293B" font-size="14" font-weight="700" text-anchor="start">Clean Layer 4: Frameworks &amp; Drivers  |  Hexagonal Zones 4 &amp; 5 (infrastructure/in &amp; infrastructure/out + *.module.ts)</text>
+  <rect x="50" y="195" width="250" height="250" rx="8" ry="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5" />
+  <text x="62" y="270" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Zone 4: Primary Adapters (In)</text>
+  <text x="62" y="288" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• AuthController (/api/v1/auth)</text>
+  <text x="62" y="306" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• ProgressController (/v1/progress)</text>
+  <text x="62" y="324" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• LeaderboardController</text>
+  <text x="62" y="342" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• LevelsController (/v1/levels)</text>
+  <text x="62" y="360" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• HealthController (/api/health)</text>
+  <text x="62" y="378" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• Swagger OpenAPI (/api/docs)</text>
+  <rect x="50" y="470" width="250" height="230" rx="8" ry="8" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.5" />
+  <text x="62" y="535" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">HTTP Guards, Pipes &amp; Filter</text>
+  <text x="62" y="553" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• JwtAuthGuard (Bearer 24h)</text>
+  <text x="62" y="571" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• OptionalJwtAuthGuard (Guest)</text>
+  <text x="62" y="589" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• RolesGuard (@Roles ADMIN)</text>
+  <text x="62" y="607" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• ValidationPipe (whitelist)</text>
+  <text x="62" y="625" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• @nestjs/throttler (Rate Limit)</text>
+  <text x="62" y="643" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• DomainExceptionFilter (16 codes)</text>
+  <rect x="1220" y="195" width="250" height="275" rx="8" ry="8" fill="#F3E8FF" stroke="#7E22CE" stroke-width="1.5" />
+  <text x="1232" y="264" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Zone 5: Secondary Adapters (PG 16)</text>
+  <text x="1232" y="282" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• PostgresUserRepository</text>
+  <text x="1232" y="300" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• PostgresPlayerProgressRepository</text>
+  <text x="1232" y="318" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">  (SELECT ... FOR UPDATE)</text>
+  <text x="1232" y="336" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• PostgresLeaderboardQueryAdapter</text>
+  <text x="1232" y="354" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">  (ROW_NUMBER() CTE)</text>
+  <text x="1232" y="372" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• PostgresLevelRepository</text>
+  <text x="1232" y="390" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">  (JSONB + 409 partial index)</text>
+  <text x="1232" y="408" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• *OrmEntity + *Mapper</text>
+  <rect x="1220" y="495" width="250" height="205" rx="8" ry="8" fill="#F3E8FF" stroke="#7E22CE" stroke-width="1.5" />
+  <text x="1232" y="547" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Security, Clock &amp; Seeders</text>
+  <text x="1232" y="565" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• BcryptPasswordHasher</text>
+  <text x="1232" y="583" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• JwtTokenService (@nestjs/jwt)</text>
+  <text x="1232" y="601" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• SystemClock / CryptoUuidGenerator</text>
+  <text x="1232" y="619" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• 4 TypeORM Migrations</text>
+  <text x="1232" y="637" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• AdminBootstrapSeeder</text>
+  <text x="1232" y="655" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• HexaFitLevelsSeeder (15 real)</text>
+  <rect x="330" y="195" width="860" height="595" rx="8" ry="8" fill="#FFFBEB" stroke="#D97706" stroke-width="2.0" />
+  <path d="M 338 195 H 1182 Q 1190 195 1190 203 V 229 H 330 V 203 Q 330 195 338 195 Z" fill="#FEF3C7" stroke="#D97706" stroke-width="2.0" />
+  <text x="344" y="217" fill="#92400E" font-size="14" font-weight="700" text-anchor="start">Clean Layer 3: Interface Adapters &amp; Ports  |  Hexagonal Zones 2a &amp; 2b (ports/in &amp; ports/out — Pure TS)</text>
+  <rect x="348" y="247" width="195" height="260" rx="8" ry="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" />
+  <text x="360" y="300" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Zone 2a: Driving Ports</text>
+  <text x="360" y="318" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">IUseCase&lt;TCommand, TResult&gt;</text>
+  <text x="360" y="354" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• IRegisterUserUseCase</text>
+  <text x="360" y="372" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• ILoginUserUseCase</text>
+  <text x="360" y="390" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• ILogoutUserUseCase</text>
+  <text x="360" y="408" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• ISyncProgressUseCase</text>
+  <text x="360" y="426" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• IGetPlayerProgressUseCase</text>
+  <text x="360" y="444" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• IGetLeaderboardUseCase</text>
+  <text x="360" y="462" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• IList / IPublish / IUpdateLevel</text>
+  <rect x="977" y="247" width="195" height="285" rx="8" ry="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5" />
+  <text x="989" y="312" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Zone 2b: Driven Ports</text>
+  <text x="989" y="330" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• IUserRepository</text>
+  <text x="989" y="348" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• IPlayerProgressRepository</text>
+  <text x="989" y="366" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• ILeaderboardQueryPort</text>
+  <text x="989" y="384" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• ILevelRepository</text>
+  <text x="989" y="420" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• IPasswordHasher</text>
+  <text x="989" y="438" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• ITokenService</text>
+  <text x="989" y="456" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• IClock / IIdGenerator</text>
+  <text x="989" y="474" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• ILoggerPort / IMetricsPort / IAuditPort</text>
+  <rect x="560" y="247" width="400" height="520" rx="8" ry="8" fill="#F0FDF4" stroke="#15803D" stroke-width="2.0" />
+  <path d="M 568 247 H 952 Q 960 247 960 255 V 281 H 560 V 255 Q 560 247 568 247 Z" fill="#DCFCE7" stroke="#15803D" stroke-width="2.0" />
+  <text x="574" y="269" fill="#166534" font-size="14" font-weight="700" text-anchor="start">Clean Layer 2: Application &amp; AOP  |  Zone 3</text>
+  <rect x="578" y="295" width="364" height="92" rx="8" ry="8" fill="#D1FAE5" stroke="#047857" stroke-width="1.8" />
+  <text x="590" y="327" fill="#064E3B" font-size="13" font-weight="700" text-anchor="start">SOLID AOP Decorators (0 AOP libraries, RNF-08)</text>
+  <text x="590" y="345" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">ErrorHandling -&gt; Logging (redactSensitiveFields)</text>
+  <text x="590" y="363" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">-&gt; Metrics -&gt; [Audit] -&gt; ConcreteUseCase</text>
+  <rect x="578" y="399" width="364" height="96" rx="8" ry="8" fill="#DCFCE7" stroke="#15803D" stroke-width="1.5" />
+  <text x="590" y="424" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">9 Pure TypeScript Use Cases (3 Bounded Contexts)</text>
+  <text x="590" y="442" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">Identity: Register / Login / Logout</text>
+  <text x="590" y="460" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">Progress: SyncProgress / GetProgress / GetLeaderboard</text>
+  <text x="590" y="478" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">Levels: ListLevels / PublishLevel / UpdateLevel</text>
+  <rect x="578" y="512" width="364" height="238" rx="8" ry="8" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2.5" />
+  <path d="M 586 512 H 934 Q 942 512 942 520 V 546 H 578 V 520 Q 578 512 586 512 Z" fill="#FEE2E2" stroke="#B91C1C" stroke-width="2.5" />
+  <text x="592" y="534" fill="#991B1B" font-size="14" font-weight="700" text-anchor="start">Clean Layer 1: Core Domain  |  Zone 1 (Center)</text>
+  <rect x="592" y="558" width="336" height="92" rx="8" ry="8" fill="#EDE9FE" stroke="#6D28D9" stroke-width="1.8" />
+  <text x="604" y="581" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Shared Kernel &amp; Bounded Generics</text>
+  <text x="604" y="599" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">GameId | UserId | UserRole | DomainError</text>
+  <text x="604" y="617" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">GameVariantRegistry | VariantLevelConfig</text>
+  <text x="604" y="635" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">ILevelConfigParser&lt;TConfig extends VariantLevelConfig&gt;</text>
+  <rect x="592" y="660" width="336" height="78" rx="8" ry="8" fill="#FEE2E2" stroke="#B91C1C" stroke-width="1.8" />
+  <text x="604" y="685" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Immutable Aggregates &amp; Policies</text>
+  <text x="604" y="703" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">User | PlayerProgress + LevelRecord | LeaderboardEntry</text>
+  <text x="604" y="721" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">LevelDefinition&lt;TConfig&gt; | FitLevelConfig + Coord(q,r)</text>
+  <rect x="30" y="838" width="1460" height="58" rx="8" ry="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5" />
+  <text x="42" y="871" fill="#78350F" font-size="12" font-weight="700" text-anchor="start">Strict Cross-Module Isolation: identity, progress, and levels never import each other's core/ or infrastructure/ (verified in CI by python tool/check_architecture.py).</text>
+  <path d="M 300 320 L 324 320 L 324 377 L 348 377" fill="none" stroke="#0284C7" stroke-width="2.2" marker-end="url(#arrow-0284C7)" />
+  <rect x="297" y="337" width="54" height="20" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="324" y="351" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">calls</text>
+  <path d="M 1220 332 L 1196 332 L 1196 389 L 1172 389" fill="none" stroke="#7E22CE" stroke-width="2.2" marker-end="url(#arrow-7E22CE)" stroke-dasharray="6,4" />
+  <rect x="1154" y="349" width="84" height="20" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="1196" y="363" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">implements</text>
+  <path d="M 1220 566 L 1196 566 L 1196 489 L 1172 489" fill="none" stroke="#7E22CE" stroke-width="2.2" marker-end="url(#arrow-7E22CE)" stroke-dasharray="6,4" />
+  <rect x="1154" y="516" width="84" height="20" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="1196" y="530" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">implements</text>
+  <path d="M 300 677 L 300 604 L 1074 604 L 1074 532" fill="none" stroke="#64748B" stroke-width="2.2" marker-end="url(#arrow-64748B)" stroke-dasharray="6,4" />
+  <rect x="635" y="593" width="105" height="20" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="687" y="607" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">ITokenService</text>
+</svg>

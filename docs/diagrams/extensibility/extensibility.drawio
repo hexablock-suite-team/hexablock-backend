@@ -1,0 +1,80 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" version="24.7.0">
+  <diagram id="extensibility-overview" name="Variant Extensibility Overview (OCP)">
+    <mxGraphModel dx="1520" dy="880" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1520" pageHeight="880" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="c2" value="&lt;b&gt;HexaBlock Suite Backend — Variant Extensibility Overview (OCP / Bounded Generics / RNF-01)&lt;/b&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#0F172A;strokeColor=#0F172A;strokeWidth=1.5;fontColor=#FFFFFF;fontFamily=Segoe UI;fontSize=18;align=center;" vertex="1" parent="1">
+          <mxGeometry x="30" y="20" width="1460" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" value="&lt;b&gt;Zero edits to generic use cases, controllers, AOP decorators, or PostgreSQL tables when adding a 4th variant — proven by test/application/VariantExtensibility.spec.ts.&lt;/b&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#EFF6FF;strokeColor=#1D4ED8;strokeWidth=1.5;fontColor=#1E3A8A;fontFamily=Segoe UI;fontSize=13;align=center;" vertex="1" parent="1">
+          <mxGeometry x="30" y="80" width="1460" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="c4" value="&lt;b&gt;Active Variants (3 Registered Today)&lt;/b&gt;" style="swimlane;startSize=34;rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#F0FDF4;strokeColor=#15803D;strokeWidth=1.8;fontColor=#166534;fontFamily=Segoe UI;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="142" width="390" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="c5" value="&lt;b&gt;1. hexa_lines (ENDLESS)&lt;/b&gt;&lt;br&gt;mode: &amp;#x27;ENDLESS&amp;#x27;&lt;br&gt;supportsLevels: false&lt;br&gt;supportsPerLevelLeaderboard: false&lt;br&gt;Monotonic high-score tracking" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=1.8;fontColor=#064E3B;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c4">
+          <mxGeometry x="20" y="54" width="350" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="c6" value="&lt;b&gt;2. hexa_merge (ENDLESS)&lt;/b&gt;&lt;br&gt;mode: &amp;#x27;ENDLESS&amp;#x27;&lt;br&gt;supportsLevels: false&lt;br&gt;supportsPerLevelLeaderboard: false&lt;br&gt;Monotonic high-score tracking" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=1.8;fontColor=#064E3B;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c4">
+          <mxGeometry x="20" y="204" width="350" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="c7" value="&lt;b&gt;3. hexa_fit (LEVEL_BASED)&lt;/b&gt;&lt;br&gt;mode: &amp;#x27;LEVEL_BASED&amp;#x27;&lt;br&gt;supportsLevels: true&lt;br&gt;supportsPerLevelLeaderboard: true&lt;br&gt;levelConfigParser: HexaFitLevelConfigParser&lt;br&gt;FitLevelConfig (exact area, parMoves/Seconds,&lt;br&gt;unique levelId, solution) + 15 seeded levels" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#ECFDF5;strokeColor=#059669;strokeWidth=1.8;fontColor=#064E3B;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c4">
+          <mxGeometry x="20" y="354" width="350" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="c8" value="&lt;b&gt;Zero Regression Guarantee&lt;/b&gt;&lt;br&gt;Existing variants remain 100% untouched&lt;br&gt;when registering new variants or publishing&lt;br&gt;new levels via POST /api/v1/levels." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=1.5;fontColor=#78350F;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c4">
+          <mxGeometry x="20" y="568" width="350" height="108" as="geometry" />
+        </mxCell>
+        <mxCell id="c9" value="&lt;b&gt;CLOSED GENERIC CORE (0 Files Modified — OCP)&lt;/b&gt;" style="swimlane;startSize=34;rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FEF2F2;strokeColor=#B91C1C;strokeWidth=2.0;fontColor=#991B1B;fontFamily=Segoe UI;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="460" y="142" width="570" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="c10" value="&lt;b&gt;Extension Seams (src/shared/core/domain)&lt;/b&gt;&lt;br&gt;• GameId.of(raw): slug syntax only (no hardcoded variant list)&lt;br&gt;• GameVariantRegistry: single source of truth for capabilities&lt;br&gt;• VariantLevelConfig { readonly kind: string }&lt;br&gt;• ILevelConfigParser&amp;lt;TConfig extends VariantLevelConfig&amp;gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#EDE9FE;strokeColor=#6D28D9;strokeWidth=1.8;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c9">
+          <mxGeometry x="22" y="54" width="526" height="142" as="geometry" />
+        </mxCell>
+        <mxCell id="c11" value="&lt;b&gt;Domain Aggregates (Never Modified)&lt;/b&gt;&lt;br&gt;• PlayerProgress &amp;amp; LevelRecord (monotonic merge BR-G3)&lt;br&gt;• LevelDefinition&amp;lt;TConfig extends VariantLevelConfig&amp;gt;&lt;br&gt;• LeaderboardEntry &amp;amp; LeaderboardTieBreakerPolicy (BR-G4)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FEE2E2;strokeColor=#B91C1C;strokeWidth=1.8;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c9">
+          <mxGeometry x="22" y="218" width="526" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="c12" value="&lt;b&gt;Use Cases, AOP &amp;amp; Controllers (Never Modified)&lt;/b&gt;&lt;br&gt;• SyncProgress | GetPlayerProgress | GetLeaderboard&lt;br&gt;• ListLevels | PublishLevel | UpdateLevel&lt;br&gt;• 4 SOLID AOP Decorators (apply automatically to all variants)&lt;br&gt;• ProgressController | LeaderboardController | LevelsController" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#DCFCE7;strokeColor=#15803D;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c9">
+          <mxGeometry x="22" y="366" width="526" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="c13" value="&lt;b&gt;PostgreSQL 16 Schema &amp;amp; Adapters (Never Modified)&lt;/b&gt;&lt;br&gt;• player_progress &amp;amp; player_level_records (PK includes game_id)&lt;br&gt;• levels (PK game_id + level_number, config JSONB)&lt;br&gt;• Postgres*Repository + LevelMapper (0 DDL migrations needed)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#F3E8FF;strokeColor=#7E22CE;strokeWidth=1.5;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c9">
+          <mxGeometry x="22" y="532" width="526" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="c14" value="&lt;b&gt;4th Variant (e.g. hexa_fill) — ONLY ADD:&lt;/b&gt;" style="swimlane;startSize=34;rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2.2;fontColor=#C2410C;fontFamily=Segoe UI;fontSize=14;fontStyle=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="142" width="420" height="700" as="geometry" />
+        </mxCell>
+        <mxCell id="c15" value="&lt;b&gt;Step 1: Define FillLevelConfig&lt;/b&gt;&lt;br&gt;implements VariantLevelConfig&lt;br&gt;kind = &amp;#x27;hexa_fill&amp;#x27;&lt;br&gt;Enforces variant-specific geometry invariants" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2.2;fontColor=#7C2D12;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;dashed=1;" vertex="1" parent="c14">
+          <mxGeometry x="20" y="54" width="380" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c16" value="&lt;b&gt;Step 2: Implement Parser Strategy&lt;/b&gt;&lt;br&gt;HexaFillLevelConfigParser&lt;br&gt;implements ILevelConfigParser&amp;lt;FillLevelConfig&amp;gt;&lt;br&gt;parse(raw) -&amp;gt; FillLevelConfig | toJSON(cfg)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2.2;fontColor=#7C2D12;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;dashed=1;" vertex="1" parent="c14">
+          <mxGeometry x="20" y="210" width="380" height="134" as="geometry" />
+        </mxCell>
+        <mxCell id="c17" value="&lt;b&gt;Step 3: Register in GameVariantRegistry&lt;/b&gt;&lt;br&gt;registry.withVariant({&lt;br&gt;  gameId: GameId.of(&amp;#x27;hexa_fill&amp;#x27;),&lt;br&gt;  mode: &amp;#x27;LEVEL_BASED&amp;#x27;, supportsLevels: true,&lt;br&gt;  levelConfigParser: new HexaFillLevelConfigParser()&lt;br&gt;})" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFF7ED;strokeColor=#EA580C;strokeWidth=2.2;fontColor=#7C2D12;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;dashed=1;" vertex="1" parent="c14">
+          <mxGeometry x="20" y="366" width="380" height="158" as="geometry" />
+        </mxCell>
+        <mxCell id="c18" value="&lt;b&gt;Step 4 (Optional): Seed or Publish Levels&lt;/b&gt;&lt;br&gt;Publish levels via POST /api/v1/levels (ADMIN)&lt;br&gt;or add an idempotent startup seeder.&lt;br&gt;For a new ENDLESS variant, ONLY Step 3 is needed!" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FFFBEB;strokeColor=#D97706;strokeWidth=1.5;fontColor=#78350F;fontFamily=Segoe UI;fontSize=12;align=left;spacingLeft=10;spacingRight=10;" vertex="1" parent="c14">
+          <mxGeometry x="20" y="548" width="380" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="registered" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.25;" edge="1" parent="1" source="c5" target="c10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="registered" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.5;entryX=0.0;entryY=0.5;" edge="1" parent="1" source="c6" target="c10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="registered" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=1.0;exitY=0.35;entryX=0.0;entryY=0.8;" edge="1" parent="1" source="c7" target="c10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="implements" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=2;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0.0;exitY=0.5;entryX=1.0;entryY=0.25;dashed=1;" edge="1" parent="1" source="c15" target="c10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="implements" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=2;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0.0;exitY=0.5;entryX=1.0;entryY=0.55;dashed=1;" edge="1" parent="1" source="c16" target="c10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="withVariant()" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=2;fontColor=#0F172A;fontFamily=Segoe UI;fontSize=11;labelBackgroundColor=#FFFFFF;exitX=0.0;exitY=0.3;entryX=1.0;entryY=0.85;dashed=1;" edge="1" parent="1" source="c17" target="c10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,137 +1,210 @@
-# HexaBlock Suite — Backend API
+# ⬡ HexaBlock Suite — Backend REST API
 
 [![CI](https://github.com/hexablock-suite-team/hexablock-backend/actions/workflows/ci.yml/badge.svg)](https://github.com/hexablock-suite-team/hexablock-backend/actions/workflows/ci.yml)
-![Tests](https://img.shields.io/badge/Tests-Unit_%7C_Integration_%7C_Contract-16a34a)
-![NestJS](https://img.shields.io/badge/NestJS-TypeScript-E0234E?logo=nestjs&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql&logoColor=white)
-![Architecture](https://img.shields.io/badge/Architecture-5--Zone_Hexagonal-2e75b6)
-![License](https://img.shields.io/badge/License-MIT-green)
+![NestJS](https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Architecture](https://img.shields.io/badge/Architecture-Clean%20%2B%205--Zone%20Hexagonal-blueviolet)
+![Tests](https://img.shields.io/badge/Tests-156%20across%2028%20suites-success)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-## Description
+**HexaBlock Suite Backend** is the variant-agnostic **NestJS + TypeScript + PostgreSQL 16** REST API powering the three active hexagonal puzzle variants of **HexaBlock Suite**: **Hexa Lines** (`hexa_lines`), **Hexa Fit** (`hexa_fit`), and **Hexa Merge** (`hexa_merge`).
 
-**HexaBlock Suite Backend** is the variant-agnostic REST API powering the **HexaBlock Suite** puzzle game family across its three active **GameVariant**s (**Hexa Lines** `hexa_lines`, **Hexa Fit** `hexa_fit`, and **Hexa Merge** `hexa_merge`). Built with **NestJS**, **TypeScript**, and **PostgreSQL 16** under a **5-Zone Modular Hexagonal Architecture**, it provides:
+Built around **Clean Architecture** structured as a **5-Zone Modular Hexagonal Architecture**, tactical DDD, and **library-free SOLID AOP**, it provides JWT authentication with role-based access control, row-locked monotonic cloud progress synchronization (`SELECT ... FOR UPDATE`), authoritative per-variant and per-level leaderboards (including guest viewing), a bounded-generic JSONB level catalog with weak `ETag` caching (`304 Not Modified`), interactive Swagger/OpenAPI documentation (`/api/docs`), and a uniform error contract across all endpoints.
 
-- **JWT Authentication (`RF-010`):** **PlayerAccount** registration, case-insensitive email/username login, logout confirmation, and role-protected administrative operations with `bcryptjs` password hashing and `24h` stateless JWTs (`RNF-09`, `RNF-10`).
-- **Monotonic Progress Synchronization (`RF-011`, `BR-G3`, `BR-G5`):** Per-**PlayerAccount**, per-**GameVariant** (`gameId`) **Progress** persistence serialized via PostgreSQL row-level locking (`SELECT ... FOR UPDATE`) so high scores and per-level **LevelRecord** metrics (stars, best score, fewest moves, shortest time) never degrade.
-- **Global & Per-Level Leaderboards (`RF-012`, `BR-G4`, [ADR-0009](docs/adr/0009-guest-leaderboard-access-and-cloud-deployment.md)):** Read-only **LeaderboardEntry** projections derived strictly from synchronized **Progress** (`score > 0`) with deterministic tie-breaking (`score DESC, achievedAt ASC, userId ASC`). `GET /api/v1/leaderboard` supports optional-JWT guest read access (`200 OK` with `currentPlayer: null` when no `Authorization` header is present) while rejecting invalid or expired `Bearer` tokens with `401 SESSION_EXPIRED_OR_INVALID`.
-- **Generic Level Definitions (`RF-013`, `UC-019`):** Public **LevelDefinition** catalog retrieval with weak `ETag` caching and `ADMIN`-guarded level publishing/updates using one canonical envelope (`gameId`, `levelNumber`, `difficulty`, `version`, `config`).
-- **OpenAPI / Swagger & Consistent Errors (`RF-014`, `RF-015`):** Interactive Swagger UI (`/api/docs`) and uniform HTTP error envelopes backed by a closed `SCREAMING_SNAKE_CASE` error code catalog for ES/EN client localization.
-- **PostgreSQL 16 & Cloud HTTPS Docker Readiness (`C-002`, [ADR-0006](docs/adr/0006-postgresql-16-only-and-typeorm-migrations.md), [ADR-0009](docs/adr/0009-guest-leaderboard-access-and-cloud-deployment.md)):** Explicit TypeORM migrations (`synchronize: false`) across local Docker Compose, GitHub Actions CI (`postgres:16-alpine`), and cloud-agnostic multi-stage Docker deployments with optional PostgreSQL TLS (`DB_SSL=true`), configurable `CORS_ORIGIN`, dynamic `PORT` binding, and idempotent boot seeding (`SEED_ON_BOOT=true`).
+> **Scope note:** *Hexa Sort* is intentionally out of scope for this project. The backend is strictly Open/Closed so any fourth variant can be added purely by registering a descriptor and validator in `GameVariantRegistry` — with zero edits to generic use cases, controllers, or PostgreSQL tables.
+
+Semester project for **Software Development (UCAB · NRC 15671 · 2026)** · Companion Flutter client: [`hexablock-game`](https://github.com/hexablock-suite-team/hexablock-game).
 
 ---
 
-## API Endpoints
+## Table of Contents
 
-All endpoints return typed JSON DTOs directly on `2xx` responses and a uniform error envelope `{ statusCode, code, message, details?, timestamp, path }` on errors (`RF-015`). Interactive OpenAPI documentation is served at `/api/docs`.
+- [REST API Overview](#rest-api-overview)
+- [Architecture](#architecture)
+- [Generic Engine & Variant Extensibility](#generic-engine--variant-extensibility)
+- [Design Patterns](#design-patterns)
+- [SOLID Principles](#solid-principles)
+- [Aspect-Oriented Programming (AOP)](#aspect-oriented-programming-aop)
+- [Getting Started](#getting-started)
+- [Running Tests](#running-tests)
+- [AI Usage Documentation](#ai-usage-documentation)
+- [Contributing](#contributing)
+- [Team](#team)
+- [License](#license)
 
-| Method | Route | Auth | Success | Errors |
-| :--- | :--- | :---: | :--- | :--- |
-| `GET` | `/api/health` | — | `200` `{ status, timestamp }` | — |
-| `POST` | `/api/v1/auth/register` | — | `201` `{ accessToken, expiresInSeconds, expiresAt, user }` | `400` · `409` · `429` |
-| `POST` | `/api/v1/auth/login` | — | `200` `{ accessToken, expiresInSeconds, expiresAt, user }` | `400` · `401` · `429` |
-| `POST` | `/api/v1/auth/logout` | 🔒 Bearer | `200` `{ loggedOut, timestamp }` | `401` |
-| `GET` | `/api/v1/auth/me` | 🔒 Bearer | `200` `AuthenticatedUserDto` | `401` |
-| `GET` | `/api/v1/progress` *(optional `?gameId=`)* | 🔒 Bearer | `200` `{ items: PlayerProgressResponseDto[] }` | `400` · `401` |
-| `PUT` | `/api/v1/progress/:gameId` | 🔒 Bearer | `200` `PlayerProgressResponseDto` | `400` · `401` |
-| `GET` | `/api/v1/leaderboard?gameId=&levelNumber=&limit=&offset=` | 🔓 Optional Bearer | `200` `GetLeaderboardResponseDto` *(guest -> `currentPlayer: null`)* | `400` · `401` |
-| `GET` | `/api/v1/levels?gameId=hexa_fit` *(supports `If-None-Match`)* | — | `200` `LevelDefinitionResponseDto[]` · `304` | `400` |
-| `POST` | `/api/v1/levels` | 🔒 Bearer (`ADMIN`) | `201` `LevelDefinitionResponseDto` (`v1`) | `400` · `401` · `403` · `409` |
-| `PUT` | `/api/v1/levels/:gameId/:levelNumber` | 🔒 Bearer (`ADMIN`) | `200` `LevelDefinitionResponseDto` (`v+1`) | `400` · `401` · `403` · `404` · `409` |
+---
+
+## REST API Overview
+
+All endpoints live under `/api/v1` (except `/api/health`), return typed JSON DTOs on `2xx` responses, and map every domain/validation failure to a uniform `{ statusCode, code, message, details?, timestamp, path }` envelope across 16 closed `SCREAMING_SNAKE_CASE` error codes (`RF-015`). Interactive OpenAPI documentation is served at `/api/docs` (JSON spec at `/api/docs-json`).
+
+| Method | Route | Auth | Success | Errors | Highlight |
+| :--- | :--- | :---: | :--- | :--- | :--- |
+| `GET` | `/api/health` | — | `200` `{ status, timestamp }` | — | Liveness check for Docker / Render |
+| `POST` | `/api/v1/auth/register` | — | `201` `{ accessToken, expiresInSeconds, expiresAt, user }` | `400` · `409` · `429` | Case-insensitive email/username, `bcryptjs`, `24h` JWT |
+| `POST` | `/api/v1/auth/login` | — | `200` `{ accessToken, expiresInSeconds, expiresAt, user }` | `400` · `401` · `429` | Login by email or username, deterministic `expiresAt` |
+| `POST` | `/api/v1/auth/logout` | 🔒 Bearer | `200` `{ loggedOut, timestamp }` | `401` | Stateless logout acknowledgement (`UC-014`) |
+| `GET` | `/api/v1/auth/me` | 🔒 Bearer | `200` `AuthenticatedUserDto` | `401` | Active session & role introspection |
+| `GET` | `/api/v1/progress` *(optional `?gameId=`)* | 🔒 Bearer | `200` `{ items: PlayerProgressResponseDto[] }` | `400` · `401` | Per-account progress snapshot across variants |
+| `PUT` | `/api/v1/progress/:gameId` | 🔒 Bearer | `200` `PlayerProgressResponseDto` | `400` · `401` | Row-locked monotonic merge (`SELECT ... FOR UPDATE`) |
+| `GET` | `/api/v1/leaderboard?gameId=&levelNumber=&limit=&offset=` | 🔓 Optional | `200` `GetLeaderboardResponseDto` | `400` · `401` | Single-query `ROW_NUMBER()` CTE; guests get `currentPlayer: null` |
+| `GET` | `/api/v1/levels?gameId=hexa_fit` | — | `200` `LevelDefinitionResponseDto[]` · `304` | `400` | Public level catalog with weak `ETag` (`If-None-Match`) |
+| `POST` | `/api/v1/levels` | 🔒 `ADMIN` | `201` `LevelDefinitionResponseDto` (`v1`) | `400` · `401` · `403` · `409` | Validated `config` JSONB + unique `levelId` (`409`) |
+| `PUT` | `/api/v1/levels/:gameId/:levelNumber` | 🔒 `ADMIN` | `200` `LevelDefinitionResponseDto` (`v+1`) | `400` · `401` · `403` · `404` · `409` | Bumps `version` without erasing player records |
+
+**Core Backend Business Rules Enforced:**
+- **Monotonic progress (`BR-G3`):** `bestScore`, per-level `stars` (1–3), `fewestMoves`, and `shortestTimeMs` never degrade on retry or out-of-order sync; `hexa_fit` root `bestScore` equals `sum(levelRecords.bestScore)`; server stamps `achievedAt` strictly on score increase.
+- **Authoritative leaderboard (`BR-G4`, `ADR-0009`):** Rankings derive strictly from synced progress (`score > 0`) with deterministic tie-breaking `score DESC, achievedAt ASC, userId ASC`. Guests query without `Authorization`; an invalid/expired Bearer token still fails fast with `401 SESSION_EXPIRED_OR_INVALID`.
+- **Account & concurrency isolation (`BR-G5`):** `userId` is extracted exclusively from the verified JWT, and concurrent syncs serialize atomically in PostgreSQL 16 via `INSERT ... ON CONFLICT DO NOTHING` + `SELECT ... FOR UPDATE`.
+- **API hardening (`RF-010`, `RNF-09`, `RNF-10`):** Global `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`, `transform`), `@nestjs/throttler` rate limiting, `@Roles('ADMIN')` guard, and zero stack-trace or SQL leakage in error responses.
 
 ---
 
 ## Architecture
 
-The codebase enforces a **5-Zone Modular Hexagonal Architecture** partitioned into bounded contexts (`src/shared/`, `src/modules/identity/`, `src/modules/progress/`, `src/modules/levels/`) with inward-only dependencies ([ADR-0005](docs/adr/0005-5-zone-modular-hexagonal-architecture.md)):
+HexaBlock Suite Backend applies **Clean Architecture** materialized as a **5-Zone Modular Hexagonal Architecture (Ports & Adapters)** across three isolated bounded contexts (`identity`, `progress`, `levels`) plus a shared kernel (`src/shared/`) ([`ADR-0005`](docs/adr/0005-5-zone-modular-hexagonal-architecture.md)).
 
-| Zone | Path | Responsibility |
-|---|---|---|
-| **Core Domain** | `**/core/domain/` | Pure TypeScript Aggregates, Entities, Value Objects (`GameId`, `UserId`, `UserRole`, `PlayerProgress`, `LevelRecord`, `LeaderboardEntry`, `LevelDefinition`), `DomainError` catalog, and `GameVariantRegistry`. Zero framework or ORM imports ([ADR-0002](docs/adr/0002-domain-purity-typescript.md)). |
-| **Ports (In / Out)** | `**/ports/{in,out}/` | Named Driving Ports extending `IUseCase<TCommand, TResult>` and Driven Ports (`IUserRepository`, `IPlayerProgressRepository`, `ILeaderboardQueryPort`, `ILevelRepository`, `IPasswordHasher`, `ITokenService`, `IClock`, `ILoggerPort`). |
-| **Core Application** | `**/core/application/` | Pure TypeScript use cases and library-free AOP decorators. |
-| **Primary Adapters (In)** | `**/infrastructure/in/` | REST Controllers, request/response DTOs, `JwtAuthGuard`, `OptionalJwtAuthGuard`, `RolesGuard`, and `DomainExceptionFilter`. |
-| **Secondary Adapters (Out)** | `**/infrastructure/out/` | TypeORM PostgreSQL 16 `*OrmEntity` + `*Mapper` + `Postgres*Repository` adapters, `BcryptPasswordHasher`, `JwtTokenAdapter`, migrations, and seeders ([ADR-0006](docs/adr/0006-postgresql-16-only-and-typeorm-migrations.md)). |
+**Dependencies point strictly inward** toward `core/domain/` and are verified automatically on every commit and PR by [`tool/check_architecture.py`](tool/check_architecture.py).
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete import matrix and architectural rules.
+![HexaBlock Suite Backend Clean + 5-Zone Hexagonal Architecture](docs/diagrams/clean-architecture/clean-architecture.svg)
 
-### 5-Zone Modular Hexagonal Architecture
+> Editable sources: [`clean-architecture.drawio`](docs/diagrams/clean-architecture/clean-architecture.drawio) · [`clean-architecture.puml`](docs/diagrams/clean-architecture/clean-architecture.puml) · Full import matrix: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-![5-Zone Modular Hexagonal Architecture](docs/diagrams/5-zone-hexagonal-architecture.svg)
+| Clean Layer | Hexagonal Zone | Path | Responsibilities | Forbidden Imports (CI-Enforced) |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Entities / Domain** | **Zone 1: Core Domain** | `**/core/domain/` | Immutable Aggregates (`User`, `PlayerProgress`, `LevelDefinition<TConfig>`), Entities (`LevelRecord`), Value Objects (`GameId`, `Score`, `Stars`, `Coord`, `FitLevelConfig`), `GameVariantRegistry`, `DomainError`. | All third-party & Node I/O packages (`@nestjs/*`, `typeorm`, `pg`, `bcryptjs`), `Math.random()`, `Date.now()`, no-arg `new Date()` ([`ADR-0002`](docs/adr/0002-domain-purity-typescript.md)). |
+| **2. Use Cases** | **Zone 3: Core Application** | `**/core/application/` | 9 pure TypeScript variant-agnostic use cases and 4 library-free SOLID AOP decorators (`ErrorHandling`, `Logging`, `Metrics`, `Audit`). | `@nestjs/*`, Express, `typeorm`, `pg`, `infrastructure/`, and direct clock calls. |
+| **3. Interface Adapters** | **Zones 2a & 2b: Ports** | `**/ports/{in,out}/` | Named Driving Ports (`IUseCase<TCommand, TResult>`) and Driven Ports (`IUserRepository`, `IPlayerProgressRepository`, `ILeaderboardQueryPort`, `ILevelRepository`, `IPasswordHasher`, `ITokenService`, `IClock`, `ILoggerPort`, `IMetricsPort`, `IAuditPort`). | All external packages, `core/application/`, and `infrastructure/`. |
+| **4. Frameworks & Drivers** | **Zone 4: Infra IN** | `**/infrastructure/in/` | REST Controllers, `class-validator`/Swagger DTOs, `JwtAuthGuard`, `OptionalJwtAuthGuard`, `RolesGuard`, `DomainExceptionFilter`. | Persistence/crypto packages (`typeorm`, `pg`, `bcryptjs`), concrete use cases, and `infrastructure/out/`. |
+| **4. Frameworks & Drivers** | **Zone 5: Infra OUT** | `**/infrastructure/out/` | TypeORM PostgreSQL 16 `*OrmEntity`, `*Mapper`, `Postgres*Repository`, `PostgresLeaderboardQueryAdapter`, `BcryptPasswordHasher`, `JwtTokenService`, 4 explicit migrations (`synchronize: false`), idempotent seeders ([`ADR-0006`](docs/adr/0006-postgresql-16-only-and-typeorm-migrations.md)). | HTTP/Swagger packages, `infrastructure/in/`, and `core/application/`. |
 
-*Editable source: [docs/diagrams/5-zone-hexagonal-architecture.puml](docs/diagrams/5-zone-hexagonal-architecture.puml)*
+**Bounded Context Isolation:** Feature modules under `src/modules/{identity,progress,levels}/` never import another module's `core/` or `infrastructure/`. Composition roots (`*.module.ts` and `src/main.ts`) perform all DI wiring.
 
-### Class Diagram
+<details>
+<summary><strong>Repository Directory Layout &amp; Database Schema</strong></summary>
 
-![Class Diagram](docs/diagrams/class-diagram.svg)
+```text
+src/
+├── main.ts                          # configureApp(app): /api prefix, CORS_ORIGIN, ValidationPipe, DomainExceptionFilter, Swagger
+├── app.module.ts                    # Root NestJS composition module (Config, Throttler, Database, Shared, 3 feature modules)
+├── shared/                          # Shared Kernel + Cross-Cutting Infrastructure
+│   ├── core/domain/                 #   GameId, UserId, UserRole, DomainError (16 codes), GameVariantRegistry, VariantLevelConfig
+│   ├── core/application/aop/        #   ErrorHandling, Logging (+ redactSensitiveFields), Metrics, Audit decorators
+│   ├── ports/{in,out}/              #   IUseCase<T, R>, IClock, IIdGenerator, ITokenService, ILoggerPort, IMetricsPort, IAuditPort
+│   ├── infrastructure/in/           #   HealthController, JwtAuthGuard, OptionalJwtAuthGuard, RolesGuard, DomainExceptionFilter
+│   └── infrastructure/out/          #   DatabaseModule (PG 16 + DB_SSL), 4 TypeORM migrations, SystemClock, Logger/Metrics/Audit
+└── modules/
+    ├── identity/                    # PlayerAccount auth (UC-012..014): Register/Login/Logout, Bcrypt, JWT 24h, AdminBootstrapSeeder
+    ├── progress/                    # Monotonic Progress & Leaderboards (UC-016..017): PlayerProgress, FOR UPDATE, ROW_NUMBER() CTE
+    └── levels/                      # Bounded-Generic Levels (UC-019): LevelDefinition<TConfig>, FitLevelConfig, ETag, 15 seeded levels
+```
 
-*Editable source: [docs/diagrams/class-diagram.puml](docs/diagrams/class-diagram.puml)*
+PostgreSQL 16 ER Diagram: [`database-er.svg`](docs/diagrams/database/database-er.svg) ([`.drawio`](docs/diagrams/database/database-er.drawio) · [`.puml`](docs/diagrams/database/database-er.puml)).
 
-### Additional Diagrams
-
-- **Domain Model & Use Cases:** [SVG](docs/diagrams/domain-model-and-use-cases.svg) · [PlantUML Source](docs/diagrams/domain-model-and-use-cases.puml)
-- **PostgreSQL 16 Entity-Relationship Schema:** [SVG](docs/diagrams/database-er.svg) · [PlantUML Source](docs/diagrams/database-er.puml)
+</details>
 
 ---
 
-## Domain-Driven Design & Generic Engine / Variant Extensibility
+## Generic Engine & Variant Extensibility
 
-The backend is organized into three bounded contexts (`identity`, `progress`, `levels`) plus a shared kernel (`src/shared/`). Every aggregate (`User` / **PlayerAccount**, `PlayerProgress` / **Progress**, `LevelDefinition`) and value object (`GameId`, `UserId`, `UserRole`, `LevelRecord`, `LeaderboardEntry`, `Coord`, `FitLevelConfig`) is modeled in pure TypeScript under `core/domain/`.
+Instead of duplicating controllers, use cases, or database tables per game, the entire backend is parameterized by the canonical `GameId` dimension and polymorphic contracts registered in [`GameVariantRegistry`](src/shared/core/domain/registry/GameVariantRegistry.ts). There is **zero `if (gameId === 'hexa_fit')` branching** inside any generic use case or controller.
 
-### Bounded-Generic Level Contracts
+### Parameterized Types & Bounded Generics
 
-Rather than passing untyped `Record<string, unknown>` payloads through domain aggregates, variant-specific level configurations use bounded generics rooted in `src/shared/core/domain/registry/GameVariantRegistry.ts` and `src/modules/levels/core/domain/entities/LevelDefinition.ts`:
+| Generic Type | Type Constraint | Role | Source |
+| :--- | :--- | :--- | :--- |
+| `IUseCase<TCommand, TResult>` | Unconstrained | Uniform Driving Port contract enabling generic use cases and transparent AOP decorator stacking across all 3 bounded contexts. | [`IUseCase.ts`](src/shared/ports/in/IUseCase.ts) |
+| `VariantLevelConfig` | Abstract Interface | Common upper-bound contract (`{ readonly kind: string }`) for every variant's level payload persisted in the shared `levels.config` JSONB column. | [`GameVariantRegistry.ts`](src/shared/core/domain/registry/GameVariantRegistry.ts) |
+| `ILevelConfigParser<TConfig>` | `TConfig extends VariantLevelConfig` | Bounded-generic Strategy (`parse(raw)` / `toJSON(config)`) validating untrusted JSON into typed domain config VOs (e.g. `FitLevelConfig`). | [`GameVariantRegistry.ts`](src/shared/core/domain/registry/GameVariantRegistry.ts) |
+| `LevelDefinition<TConfig>` | `TConfig extends VariantLevelConfig` | Immutable bounded-generic level aggregate carrying `{ gameId, levelNumber, difficulty, version, config: TConfig }`, reused by any level-based variant. | [`LevelDefinition.ts`](src/modules/levels/core/domain/entities/LevelDefinition.ts) |
 
-- **`VariantLevelConfig`**: Minimal upper-bound marker interface (`readonly kind: string`) implemented by every variant's strongly-typed level configuration value object.
-- **`ILevelConfigParser<TConfig extends VariantLevelConfig>`**: Pure-domain parser/serializer port (`parse(raw: unknown): TConfig` and `toJSON(config: TConfig): Record<string, unknown>`) resolved polymorphically via `GameVariantRegistry.getRequiredLevelConfigParser(gameId)`.
-- **`LevelDefinition<TConfig extends VariantLevelConfig>`**: Immutable bounded-generic aggregate root preserving one canonical envelope (`gameId`, `levelNumber`, `difficulty`, `version`, `config: TConfig`, `updatedAt`) across all level-based **GameVariant**s (`RF-013`, `UC-019`).
+### Active Variant Instantiations
 
-**Why `TConfig extends VariantLevelConfig`?** The upper bound guarantees compile-time type safety and pure-domain invariant enforcement for each variant's configuration while keeping generic use cases (`ListLevelsUseCase`, `PublishLevelUseCase`, `UpdateLevelUseCase`), repositories (`ILevelRepository`, `PostgresLevelRepository`), and PostgreSQL `JSONB` persistence completely variant-agnostic.
+| Variant (`GameId`) | Mode | Level Parser (`ILevelConfigParser<TConfig>`) | Leaderboard Support | Progress Strategy |
+| :--- | :--- | :--- | :--- | :--- |
+| **`hexa_lines`** | `ENDLESS` | None (`null`) | Global (`levelNumber` omitted) | Monotonic `bestScore` |
+| **`hexa_fit`** | `LEVEL_BASED` | [`HexaFitLevelConfigParser`](src/modules/levels/core/domain/validators/HexaFitLevelConfigParser.ts) → `FitLevelConfig` | Global + Per-Level (`?levelNumber=N`) | Per-level `LevelRecord`s + derived `sum(bestScore)` |
+| **`hexa_merge`** | `ENDLESS` | None (`null`) | Global (`levelNumber` omitted) | Monotonic `bestScore` |
 
-**Reference instantiation (`hexa_fit`):** `FitLevelConfig` (`src/modules/levels/core/domain/value-objects/FitLevelConfig.ts`) implements `VariantLevelConfig` (`kind = 'hexa_fit'`), validating duplicate-free axial `Coord` geometry, `sum(piece.cells.length) === figure.cells.length`, optional `parMoves`/`parSeconds`, optional per-variant unique `levelId` (enforced via PostgreSQL partial unique index as `409 DUPLICATE_LEVEL_ID`), and optional `solution` steps; `HexaFitLevelConfigParser` (`src/modules/levels/core/domain/validators/HexaFitLevelConfigParser.ts`) implements `ILevelConfigParser<FitLevelConfig>` and is registered in `createLevelsVariantRegistry()`.
+### Class & Extensibility Diagrams
 
-**Slug validation vs. capability registry:** `GameId.of(raw)` (`src/shared/core/domain/value-objects/GameId.ts`) validates canonical slug syntax only (`^[a-z][a-z0-9_]{1,31}$`) without hardcoding active variants. `GameVariantRegistry` (`src/shared/core/domain/registry/GameVariantRegistry.ts`) is the single source of truth for supported **GameVariant**s, play modes (`ENDLESS` vs `LEVEL_BASED`), leaderboard capabilities, and level parsers. Adding a fourth **GameVariant** requires **only** registering a new `GameVariantDescriptor` (and optional `ILevelConfigParser<TConfig>` / seed fixtures), with **zero modifications** to generic use cases, controllers, or PostgreSQL tables (verified by [test/application/VariantExtensibility.spec.ts](test/application/VariantExtensibility.spec.ts)).
+![HexaBlock Suite Backend Complete UML Class Diagram](docs/diagrams/class/class-diagram.svg)
 
-![Variant Extensibility Diagram](docs/diagrams/extensibility.svg)
+> Editable sources: [`class-diagram.drawio`](docs/diagrams/class/class-diagram.drawio) · [`class-diagram.puml`](docs/diagrams/class/class-diagram.puml).
 
-*Editable source: [docs/diagrams/extensibility.puml](docs/diagrams/extensibility.puml)*
+![HexaBlock Suite Backend Extensibility Overview](docs/diagrams/extensibility/extensibility.svg)
 
-See [docs/EXTENSIBILITY.md](docs/EXTENSIBILITY.md), [ADR-0003](docs/adr/0003-generic-gameid-and-level-schema.md), [ADR-0007](docs/adr/0007-progress-leaderboard-levels-contracts-and-concurrency.md), [ADR-0008](docs/adr/0008-backend-patterns-pragmatism-over-gof-quotas.md), and [ADR-0009](docs/adr/0009-guest-leaderboard-access-and-cloud-deployment.md).
+> Editable sources: [`extensibility.drawio`](docs/diagrams/extensibility/extensibility.drawio) · [`extensibility.puml`](docs/diagrams/extensibility/extensibility.puml) · Step-by-step guide (what to add vs. what never changes): **[`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.md)**.
+
+**OCP Proof in CI:** [`VariantExtensibility.spec.ts`](test/application/VariantExtensibility.spec.ts) registers a synthetic 4th variant (`hexa_fill`) at runtime and executes `SyncProgressUseCase`, `GetLeaderboardUseCase`, and `PublishLevelUseCase` end-to-end with **zero changes** to any generic use case or domain aggregate.
 
 ---
 
 ## Design Patterns
 
-Pattern selection follows pragmatism over GoF quotas ([ADR-0008](docs/adr/0008-backend-patterns-pragmatism-over-gof-quotas.md)) — patterns are applied only where they solve concrete extensibility, decoupling, or cross-cutting problems:
+Per [`ADR-0008`](docs/adr/0008-backend-patterns-pragmatism-over-gof-quotas.md), patterns are applied strictly where they solve a concrete extensibility, persistence, or cross-cutting problem — never forced as artificial GoF quotas:
 
-| Category | Pattern | Where Applied | Justification |
-|---|---|---|---|
-| Behavioral | **Strategy & Registry** | [GameVariantRegistry](src/shared/core/domain/registry/GameVariantRegistry.ts), [HexaFitLevelConfigParser](src/modules/levels/core/domain/validators/HexaFitLevelConfigParser.ts) (`ILevelConfigParser<TConfig>`) | Resolves endless vs. level-based **Progress**, **LeaderboardEntry**, and **LevelDefinition** rules (`hexa_fit` piece area == figure area) polymorphically by `GameId` without conditionals in use cases. |
-| Structural | **Decorator / Proxy (AOP)** | [decorateUseCase](src/shared/core/application/aop/decorateUseCase.ts), [ErrorHandlingUseCaseDecorator](src/shared/core/application/aop/ErrorHandlingUseCaseDecorator.ts), [LoggingUseCaseDecorator](src/shared/core/application/aop/LoggingUseCaseDecorator.ts), [MetricsUseCaseDecorator](src/shared/core/application/aop/MetricsUseCaseDecorator.ts), [AuditUseCaseDecorator](src/shared/core/application/aop/AuditUseCaseDecorator.ts) | Wraps any `IUseCase<TCommand, TResult>` with cross-cutting concerns without external AOP libraries (`RNF-08`). |
-| Structural | **Adapter & Data Mapper** | [PostgresPlayerProgressRepository](src/modules/progress/infrastructure/out/PostgresPlayerProgressRepository.ts), [ProgressMapper](src/modules/progress/infrastructure/out/ProgressMapper.ts), [JwtTokenService](src/modules/identity/infrastructure/out/JwtTokenService.ts), [BcryptPasswordHasher](src/modules/identity/infrastructure/out/BcryptPasswordHasher.ts) | Isolates PostgreSQL TypeORM entities, `bcryptjs`, and `@nestjs/jwt` behind Driven Ports (`DIP`). |
-| Creational (Test) | **Object Mother & Testing API** | [ProgressMother](test/_support/mothers/ProgressMother.ts), [ProgressTestingApi](test/_support/api/ProgressTestingApi.ts) (`*Mother`, `*TestingApi`) | Decouples 3-level living specifications in `test/application/` from SUT constructor and Driven Port wiring. |
+| Pattern | Category | Problem Solved in This Backend | Code |
+| :--- | :--- | :--- | :--- |
+| **Decorator (AOP)** | Structural | Wraps `IUseCase<TCommand, TResult>` with error normalization, redacted logging, duration metrics, and security audit without AOP libraries or business-logic pollution (`RNF-08`). | [`decorateUseCase.ts`](src/shared/core/application/aop/decorateUseCase.ts) · [`shared.module.ts`](src/shared/shared.module.ts) |
+| **Adapter / Repository & Mapper** | Structural | Decouples pure domain aggregates from PostgreSQL 16 TypeORM entities, `bcryptjs` hashing, and `@nestjs/jwt` signing behind Driven Ports. | [`PostgresPlayerProgressRepository.ts`](src/modules/progress/infrastructure/out/PostgresPlayerProgressRepository.ts) · [`ProgressMapper.ts`](src/modules/progress/infrastructure/out/ProgressMapper.ts) |
+| **Strategy / Registry** | Behavioral | Eliminates `if (gameId === ...)` switches by dispatching `ENDLESS` vs `LEVEL_BASED` rules and `ILevelConfigParser<TConfig>` polymorphically via `GameVariantRegistry`. | [`GameVariantRegistry.ts`](src/shared/core/domain/registry/GameVariantRegistry.ts) · [`HexaFitLevelConfigParser.ts`](src/modules/levels/core/domain/validators/HexaFitLevelConfigParser.ts) |
+| **Factory Method** | Creational | Enforces domain invariants at construction (`User.create`, `PlayerProgress.zero` / `rehydrate`, `LevelDefinition.create`, `FitLevelConfig.fromRaw`) so invalid states cannot be instantiated. | [`LevelDefinition.ts`](src/modules/levels/core/domain/entities/LevelDefinition.ts) · [`FitLevelConfig.ts`](src/modules/levels/core/domain/value-objects/FitLevelConfig.ts) |
+| **Object Mother & Testing API** | Test Architecture | Separates readable `given/when/then` living specifications from technical fixture setup and fake repositories (`ADR-0004`, `ADR-0007`). | [`ProgressTestingApi.ts`](test/_support/api/ProgressTestingApi.ts) · [`LevelDefinitionMother.ts`](test/_support/mothers/LevelDefinitionMother.ts) |
 
 ---
 
 ## SOLID Principles
 
-- **Single Responsibility Principle (SRP):** `PlayerProgress.merge` ([PlayerProgress.ts](src/modules/progress/core/domain/entities/PlayerProgress.ts)) enforces monotonic **Progress** and **LevelRecord** merging, `ProgressMapper` ([ProgressMapper.ts](src/modules/progress/infrastructure/out/ProgressMapper.ts)) translates between domain aggregates and TypeORM rows, and `LoggingUseCaseDecorator` ([LoggingUseCaseDecorator.ts](src/shared/core/application/aop/LoggingUseCaseDecorator.ts)) handles structured redacted tracing.
-- **Open/Closed Principle (OCP):** New **GameVariant**s register a `GameVariantDescriptor` and optional `ILevelConfigParser<TConfig>` in `GameVariantRegistry` ([GameVariantRegistry.ts](src/shared/core/domain/registry/GameVariantRegistry.ts)) without editing `SyncProgressUseCase`, `GetLeaderboardUseCase`, `ListLevelsUseCase`, `PublishLevelUseCase`, or `UpdateLevelUseCase` (proven in [VariantExtensibility.spec.ts](test/application/VariantExtensibility.spec.ts)).
-- **Liskov Substitution Principle (LSP):** `HexaFitLevelConfigParser` ([HexaFitLevelConfigParser.ts](src/modules/levels/core/domain/validators/HexaFitLevelConfigParser.ts)) and any custom `ILevelConfigParser<TConfig>` are interchangeable behind `GameVariantDescriptor.levelConfigParser`; `InMemoryPlayerProgressRepository` and `PostgresPlayerProgressRepository` honor `IPlayerProgressRepository` identically.
-- **Interface Segregation Principle (ISP):** Driving Ports (`IRegisterUserUseCase`, `ISyncProgressUseCase`, `IGetLeaderboardUseCase`, `IPublishLevelUseCase`) and Driven Ports (`IUserRepository`, `IPasswordHasher`, `ITokenService`, `IClock`, `ILeaderboardQueryPort`) are narrowly scoped to each caller's exact contract.
-- **Dependency Inversion Principle (DIP):** Core application use cases (`src/modules/*/core/application/`) depend exclusively on pure TypeScript port interfaces (`ports/out/`); NestJS controllers and PostgreSQL 16 TypeORM repositories (`infrastructure/out/`) depend inward on those ports.
+| Principle | Concrete Application in This Repository |
+| :--- | :--- |
+| **S — Single Responsibility** | [`PlayerProgress`](src/modules/progress/core/domain/entities/PlayerProgress.ts) owns only monotonic merge invariants; [`ProgressMapper`](src/modules/progress/infrastructure/out/ProgressMapper.ts) handles ORM translation; [`PostgresPlayerProgressRepository`](src/modules/progress/infrastructure/out/PostgresPlayerProgressRepository.ts) handles PostgreSQL row-locked persistence; [`ProgressController`](src/modules/progress/infrastructure/in/ProgressController.ts) handles HTTP/DTO boundaries. |
+| **O — Open/Closed** | [`GameVariantRegistry`](src/shared/core/domain/registry/GameVariantRegistry.ts) and [`ILevelConfigParser<TConfig>`](src/shared/core/domain/registry/GameVariantRegistry.ts) let new variants (e.g. `hexa_fill`) plug into progress, leaderboard, and level flows without editing existing use cases, controllers, or SQL tables. |
+| **L — Liskov Substitution** | Any `ILevelConfigParser<TConfig>` implementation substitutes seamlessly in `PublishLevelUseCase` / `UpdateLevelUseCase`, and every AOP decorator substitutes transparently wherever `IUseCase<TCommand, TResult>` is expected. |
+| **I — Interface Segregation** | Driven Ports are split into cohesive single-purpose interfaces (`IUserRepository`, `IPlayerProgressRepository`, `ILeaderboardQueryPort`, `ILevelRepository`, `IPasswordHasher`, `ITokenService`, `IClock`, `IIdGenerator`, `ILoggerPort`, `IMetricsPort`, `IAuditPort`). |
+| **D — Dependency Inversion** | Pure TypeScript use cases depend solely on abstractions in `**/ports/out/`. Concrete PostgreSQL, `bcryptjs`, and JWT adapters are bound exclusively in NestJS composition roots (`*.module.ts`). |
+
+```ts
+// Real code from src/modules/levels/core/application/PublishLevelUseCase.ts:
+// Zero variant conditionals — dispatches polymorphically through GameVariantRegistry.
+const gameId = GameId.of(command.gameId);
+const parser = this.variantRegistry.getRequiredLevelConfigParser(gameId);
+const difficulty = Difficulty.of(command.difficulty);
+const parsedConfig = parser.parse(command.config);
+```
 
 ---
 
 ## Aspect-Oriented Programming (AOP)
 
-Cross-cutting concerns (`RNF-08`) are implemented via **SOLID Use-Case Decorators** over [IUseCase](src/shared/ports/in/IUseCase.ts) (`IUseCase<TCommand, TResult>`) with zero external AOP libraries and zero logger calls inside `core/domain/` or concrete use cases. Every Driving Port is wrapped in the module composition root via `provideUseCaseWithAop` ([shared.module.ts](src/shared/shared.module.ts)) -> [decorateUseCase.ts](src/shared/core/application/aop/decorateUseCase.ts) in the following chain:
+Cross-cutting concerns are implemented **without AOP libraries** (`RNF-08`) using the SOLID **Decorator** pattern over [`IUseCase<TCommand, TResult>`](src/shared/ports/in/IUseCase.ts). Because every use case is variant-agnostic, decorating a single Driving Port automatically applies the full aspect pipeline to **Hexa Lines, Hexa Fit, Hexa Merge, and any future variant**.
 
-1. **[ErrorHandlingUseCaseDecorator](src/shared/core/application/aop/ErrorHandlingUseCaseDecorator.ts):** Centralizes error logging and rethrows domain errors cleanly without polluting business logic.
-2. **[LoggingUseCaseDecorator](src/shared/core/application/aop/LoggingUseCaseDecorator.ts):** Records structured entry/exit/duration traces using [redactSensitiveFields.ts](src/shared/core/application/aop/redactSensitiveFields.ts) to mask passwords, hashes, and JWT tokens.
-3. **[MetricsUseCaseDecorator](src/shared/core/application/aop/MetricsUseCaseDecorator.ts):** Measures execution duration and success/failure counts per use case.
-4. **[AuditUseCaseDecorator](src/shared/core/application/aop/AuditUseCaseDecorator.ts):** Emits audit records on security-sensitive operations (registration, login, and admin level publishing/updates).
+```text
+Controller ──► ErrorHandlingDecorator ──► LoggingDecorator ──► MetricsDecorator ──► AuditDecorator ──► Pure Use Case
+```
 
-Because all aspects target the generic `IUseCase` contract, they apply automatically to every active **GameVariant** (`hexa_lines`, `hexa_fit`, `hexa_merge`) and any future registered variant (`OCP`, `DIP`), verified in [AuthAopDecorators.spec.ts](test/application/AuthAopDecorators.spec.ts).
+| Order | Decorator | Cross-Cutting Concern | File |
+| :---: | :--- | :--- | :--- |
+| 1 | `ErrorHandlingUseCaseDecorator` | Ensures domain errors propagate cleanly while wrapping unexpected infrastructure faults without leaking internals (`RF-015`). | [`ErrorHandlingUseCaseDecorator.ts`](src/shared/core/application/aop/ErrorHandlingUseCaseDecorator.ts) |
+| 2 | `LoggingUseCaseDecorator` | Logs structured start/finish/error events and duration through `ILoggerPort` while automatically redacting `password`, `passwordHash`, `accessToken`, and `authorization` via `redactSensitiveFields`. | [`LoggingUseCaseDecorator.ts`](src/shared/core/application/aop/LoggingUseCaseDecorator.ts) |
+| 3 | `MetricsUseCaseDecorator` | Records execution latency (`ms`) and success/error outcome counters via `IMetricsPort` for every use-case call. | [`MetricsUseCaseDecorator.ts`](src/shared/core/application/aop/MetricsUseCaseDecorator.ts) |
+| 4 | `AuditUseCaseDecorator` | Emits structured audit records via `IAuditPort` for security-sensitive mutations (`RegisterUserUseCase`, `LoginUserUseCase`, `PublishLevelUseCase`, `UpdateLevelUseCase`). | [`AuditUseCaseDecorator.ts`](src/shared/core/application/aop/AuditUseCaseDecorator.ts) |
+
+```ts
+// Real composition-root wiring from src/modules/levels/levels.module.ts:
+provideUseCaseWithAop({
+  provide: PUBLISH_LEVEL_USE_CASE,
+  name: 'PublishLevelUseCase',
+  audit: true,
+  inject: [LEVEL_REPOSITORY_PORT, LEVELS_VARIANT_REGISTRY, CLOCK_PORT],
+  useFactory: (
+    levelRepository: ILevelRepository,
+    variantRegistry: GameVariantRegistry,
+    clock: IClock,
+  ) => new PublishLevelUseCase(levelRepository, variantRegistry, clock),
+});
+```
 
 ---
 
@@ -139,87 +212,135 @@ Because all aspects target the generic `IUseCase` contract, they apply automatic
 
 ### Prerequisites
 
-- **Node.js** `>= 20.x`
-- **PostgreSQL 16** (via Docker Compose or local PostgreSQL 16 installation)
-- **Python 3.10+** (for `tool/check_architecture.py`)
+- **Node.js `>= 20.x`** and **npm**
+- **PostgreSQL 16** (via Docker Compose or local installation)
+- **Python 3.10+** (for `tool/check_architecture.py` and `tool/summarize_coverage.py`)
 
-### Installation & Local PostgreSQL 16
+### Local Installation & Execution
 
 ```bash
+# 1. Clone the repository
+git clone https://github.com/hexablock-suite-team/hexablock-backend.git
+cd hexablock-backend
+
+# 2. Install dependencies and create your local environment file
 npm install
+cp .env.example .env
+
+# 3. Start PostgreSQL 16 and run the API in watch mode
 docker compose up -d postgres
 npm run start:dev
 ```
 
-Swagger OpenAPI documentation is available at `http://localhost:3000/api/docs`.
+Once running, Swagger UI is available at `http://localhost:3000/api/docs` and the health endpoint at `http://localhost:3000/api/health`.
 
-### Production Docker / Cloud HTTPS Deployment ([ADR-0009](docs/adr/0009-guest-leaderboard-access-and-cloud-deployment.md))
+### Cloud Deployment (Render + Supabase, [`ADR-0009`](docs/adr/0009-guest-leaderboard-access-and-cloud-deployment.md))
 
-Build the cloud-agnostic multi-stage Node 20 Alpine image:
+The repository ships a multi-stage Node 20 Alpine [`Dockerfile`](Dockerfile) that binds `0.0.0.0:$PORT`, supports `DB_SSL=true`, and configures `CORS_ORIGIN`.
 
-```bash
-docker build -t hexablock-backend .
-```
-
-Configure the container runtime with environment variables injected by your cloud platform (Render, Railway, Fly.io, Cloud Run, etc.) behind HTTPS TLS termination:
+- **Render (Web Service — Docker):** Connect this repository with `Runtime: Docker` and `Health Check Path: /api/health`.
+- **Supabase (PostgreSQL 16):** Use the **Session Pooler** URI (port `5432`) or Direct connection — **not** the Transaction Pooler (port `6543`), because TypeORM migrations and `SELECT ... FOR UPDATE` transactions require session-level connections.
 
 | Variable | Description | Example / Default |
-|---|---|---|
-| `PORT` | HTTP listening port bound dynamically by the container | `3000` (or platform-injected `PORT`) |
-| `DATABASE_URL` | PostgreSQL 16 connection URI for managed cloud database | `postgresql://<user>:<password>@<host>:5432/<db>` |
-| `DB_SSL` | Enable PostgreSQL TLS connection (`ssl: { rejectUnauthorized: false }`) | `true` (cloud managed PostgreSQL) |
-| `CORS_ORIGIN` | Comma-separated allowed browser origins (omitted = reflect origin) | `https://app.example.com,https://admin.example.com` |
-| `SEED_ON_BOOT` | Run idempotent migrations, starter **LevelDefinition** seeding, and default `ADMIN` bootstrap on startup | `true` |
-| `JWT_SECRET` | High-entropy signing secret injected via platform secret manager (never commit) | `<injected-by-secret-manager>` |
-| `ADMIN_BOOTSTRAP_EMAIL` | Email of the default `ADMIN` created when `SEED_ON_BOOT=true` | `admin@example.com` |
-| `ADMIN_BOOTSTRAP_USERNAME` | Username of the default `ADMIN` (3–32 chars: letters, digits, `_` `.` `-`) | `admin` |
-| `ADMIN_BOOTSTRAP_PASSWORD` | Initial password of the default `ADMIN`, injected via secret manager (never commit) | `<injected-by-secret-manager>` |
-
-#### Platform Quick Notes (Render + Supabase / Heroku)
-
-- **Render (Docker) + Supabase (PostgreSQL 16):** Create a Render Web Service pointed at this repository (`Runtime: Docker`, `Health Check Path: /api/health`). In Supabase, use the **Session Pooler** URI (port `5432`) or Direct connection — **not** the Transaction Pooler (port `6543`), because TypeORM migrations and `SELECT ... FOR UPDATE` transactions require session-level connections — and set `DB_SSL=true`, `SEED_ON_BOOT=true`, and `JWT_SECRET`.
-- **Heroku (Node.js buildpack):** The repository includes a root `Procfile` (`web: node dist/main`). Provision Heroku Postgres (or Supabase Session Pooler), set `DB_SSL=true`, `SEED_ON_BOOT=true`, and `JWT_SECRET`, and deploy; Heroku automatically runs `npm run build` and starts `web`.
-
-### Default admin account
-
-The backend creates its first `ADMIN` account on startup through `AdminBootstrapSeeder` (`UC-012`). It runs only when `SEED_ON_BOOT=true` and `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_USERNAME`, and `ADMIN_BOOTSTRAP_PASSWORD` are all set; otherwise it is skipped. Seeding is idempotent: if an account with that email or username already exists, it is left untouched if it is already an admin, or promoted to admin while keeping its own password. The password is never reset from the environment. 
-- **Locally:** copy `.env.example` to `.env`, set the three `ADMIN_BOOTSTRAP_*` values and start the app.
-- **In production:** set the same variables as secrets in the hosting provider (never commit them) and deploy with `SEED_ON_BOOT=true`.
+| :--- | :--- | :--- |
+| `PORT` | HTTP listening port bound dynamically on `0.0.0.0` | `3000` (injected by Render) |
+| `DATABASE_URL` | Supabase PostgreSQL 16 Session Pooler URI (port `5432`) | `postgresql://<user>:<password>@<host>:5432/<db>` |
+| `DB_SSL` | Enable PostgreSQL TLS (`ssl: { rejectUnauthorized: false }`) | `true` |
+| `CORS_ORIGIN` | Comma-separated allowed browser origins (omitted = reflect origin) | `https://app.example.com` |
+| `SEED_ON_BOOT` | Run idempotent migrations, 15 `hexa_fit` level upserts, and `ADMIN` bootstrap | `true` |
+| `JWT_SECRET` | High-entropy JWT signing secret (injected via Render Environment) | `<secret>` |
+| `ADMIN_BOOTSTRAP_EMAIL` | Email of the initial `ADMIN` account (when `SEED_ON_BOOT=true`) | `admin@example.com` |
+| `ADMIN_BOOTSTRAP_USERNAME` | Username of the initial `ADMIN` account (3–32 chars) | `admin` |
+| `ADMIN_BOOTSTRAP_PASSWORD` | Password of the initial `ADMIN` account (injected via Render Environment) | `<secret>` |
 
 ---
 
 ## Running Tests
 
-See [docs/TESTING_ARCHITECTURE.md](docs/TESTING_ARCHITECTURE.md) for the full 4-suite testing methodology.
+The repository maintains **156 automated tests across 28 Jest suites**, following the Classical-school layered testing architecture in [`docs/TESTING_ARCHITECTURE.md`](docs/TESTING_ARCHITECTURE.md) ([`ADR-0004`](docs/adr/0004-testing-strategy.md), [`ADR-0007`](docs/adr/0007-progress-leaderboard-levels-contracts-and-concurrency.md)):
+
+| Suite | Command | Suites | Tests | Scope & Doubles |
+| :--- | :--- | ---: | ---: | :--- |
+| [`test/domain/`](test/domain/) | `npm run test:domain` | 6 | 45 | Pure domain aggregates, VOs, monotonic merge (`BR-G3`), tie-breakers (`BR-G4`), and `FitLevelConfig` validation. Zero mocks. |
+| [`test/application/`](test/application/) | `npm run test:application` | 7 | 52 | 3-level specs (`*.spec.ts` → `*TestingApi` → `*Mother`) over real domain + `InMemory*` fakes, AOP decorators, and 4th-variant OCP proof. |
+| [`test/integration/`](test/integration/) | `npm run test:integration` | 10 | 52 | Supertest HTTP flows, ORM mappers, `JwtAuthGuard` / `OptionalJwtAuthGuard` / `RolesGuard`, seeders, `SELECT ... FOR UPDATE` concurrency, and runtime config against **PostgreSQL 16**. |
+| [`test/contracts/`](test/contracts/) | `npm run test:contracts` | 5 | 7 | Client–backend JSON fixture verification (`RNF-07`) and OpenAPI `/api/docs-json` schema assertions against **PostgreSQL 16**. |
+
+**Conventions:** Strictly **AAA (`// Given` / `// When` / `// Then`)**, `should_<expected_result>_when_<condition>` test names, state-over-interaction assertions, and deterministic `FixedClock` — enforced automatically by [`tool/check_architecture.py`](tool/check_architecture.py).
+
+```ts
+// Real spec from test/application/ProgressUseCases.spec.ts (3-level Testing API):
+it('should_sync_endless_progress_monotonically_and_stamp_achieved_at_only_on_increase_when_valid', async () => {
+  // Given
+  const api = new ProgressTestingApi([
+    '2026-11-29T12:00:00.000Z',
+    '2026-11-29T13:00:00.000Z',
+  ]);
+
+  // When: initial sync with 500, then lower sync with 300
+  await api.whenSyncing({ userId, gameId: 'hexa_lines', bestScore: 500 });
+  await api.whenSyncing({ userId, gameId: 'hexa_lines', bestScore: 300 });
+
+  // Then: higher score and original achievedAt are preserved (BR-G3)
+  api.thenSyncedProgressShouldHave({
+    gameId: 'hexa_lines',
+    bestScore: 500,
+    achievedAt: '2026-11-29T12:00:00.000Z',
+  });
+});
+```
+
+### Verification & CI Commands
 
 ```bash
-# 5-zone architecture & test hygiene guard
-python tool/check_architecture.py
-
-# Domain, application, PostgreSQL 16 integration, and contract suites
-npm test
-
-# Informational coverage report
-npm run test:cov
+python tool/check_architecture.py   # 5-Zone Hexagonal import guards + test naming hygiene
+npm run lint                        # ESLint static checks
+npm run typecheck                   # TypeScript strict typecheck (tsc --noEmit)
+npm run build                       # NestJS production build
+npm test                            # All 4 Jest suites (156 tests; requires PostgreSQL 16)
+npm run test:cov                    # Full suite with informational coverage summary
 ```
+
+GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs `check_architecture.py`, `lint`, `typecheck`, `build`, and all 4 Jest suites against a live `postgres:16-alpine` service container on every push and Pull Request.
 
 ---
 
 ## AI Usage Documentation
 
-All AI-assisted design, implementation, and verification sessions are logged in [AI_USAGE.md](AI_USAGE.md) in compliance with Section 7 of the project specification.
+AI assistance is transparently documented in [`AI_USAGE.md`](AI_USAGE.md) in compliance with Section 7 of the project specification:
+
+- **Tools & models used:** Antigravity (Gemini), Claude Code (Claude Opus 5.5), and GitHub Copilot — with explicit roles documented in the *Tools Used* table.
+- **Chronological audit trail:** **8 detailed entries** (`Entry 001`–`Entry 008`) recording task scope, prompts, generated outputs, team modifications, and lessons learned across architecture design, implementation, contract alignment, cloud readiness, and testing.
+- **Critical evaluation:** Includes the honest AI-assistance estimate, concrete examples of AI mistakes caught and fixed by the team (e.g., NestJS `ConfigService` env leakage in CI, `OptionalJwtAuthGuard` token-expiry edge cases, AAA comment discipline), and team reflections.
+- **Human verification gates:** Every AI-assisted change is reviewed by the team and must pass `tool/check_architecture.py`, `npm run lint`, `npm run typecheck`, `npm run build`, and all **156 automated tests** before merging.
 
 ---
 
 ## Contributing
 
-1. Branch from `develop` / feature integration branch using `feature/<short-slug>` or `fix/<short-slug>`.
-2. Follow **Conventional Commits** in English: `type(scope): subject` (e.g., `refactor(identity): migrate auth slice to 5-zone hexagonal module`).
-3. Ensure `python tool/check_architecture.py`, `npm run lint`, `npm run typecheck`, `npm run build`, and `npm test` pass before opening a Pull Request.
-4. Append a session entry to [AI_USAGE.md](AI_USAGE.md) for every significant AI-assisted task.
+1. **Branching:** Never commit or push directly to `main` or `develop`. Create short-lived branches (`feature/<slug>`, `bugfix/<slug>`, `refactor/<slug>`, `docs/<slug>`) and merge via Pull Request.
+2. **Conventional Commits:** All commits, PR titles, and docs are in English using `type(scope): imperative subject` (enforced locally by Husky + `commitlint`):
+   - **Types:** `feat`, `fix`, `refactor`, `test`, `docs`, `style`, `chore`, `ci`, `perf`
+   - **Scopes:** `identity`, `auth`, `progress`, `leaderboard`, `levels`, `aop`, `contracts`, `deploy`, `arch`, `readme`, `adr`
+3. **Pull Request checklist:**
+   - Run `python tool/check_architecture.py`, `npm run lint`, `npm run typecheck`, `npm run build`, and `npm test`.
+   - Keep variant additions strictly additive (zero edits to generic use cases, controllers, or PostgreSQL tables).
+   - Append an entry to [`AI_USAGE.md`](AI_USAGE.md) for any significant AI-assisted session.
+
+**Additional Documentation:** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/EXTENSIBILITY.md`](docs/EXTENSIBILITY.md) · [`docs/TESTING_ARCHITECTURE.md`](docs/TESTING_ARCHITECTURE.md) · [`docs/adr/README.md`](docs/adr/README.md) · [`docs/use-cases/README.md`](docs/use-cases/README.md) · [`docs/REQUIREMENTS_CATALOG.md`](docs/REQUIREMENTS_CATALOG.md) · [`GLOSSARY.md`](GLOSSARY.md)
 
 ---
 
+## Team
+
+UCAB · Software Development (NRC 15671) · 2026
+
+- **Daniela Castaldo**
+- **Mariangel Goncalves**
+- **Alessandro Ventresca**
+
+Flutter Client: [`hexablock-suite-team/hexablock-game`](https://github.com/hexablock-suite-team/hexablock-game) · Backend API: [`hexablock-suite-team/hexablock-backend`](https://github.com/hexablock-suite-team/hexablock-backend)
+
 ## License
 
-MIT License.
+[MIT](LICENSE)

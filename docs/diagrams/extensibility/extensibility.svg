@@ -1,0 +1,115 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 880" width="1520" height="880" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow-059669" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+    </marker>
+    <marker id="arrow-334155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+    </marker>
+    <marker id="arrow-EA580C" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#EA580C" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="1520" height="880" fill="#FFFFFF" />
+  <rect x="30" y="20" width="1460" height="48" rx="8" ry="8" fill="#0F172A" stroke="#0F172A" stroke-width="1.5" />
+  <text x="760" y="51" fill="#FFFFFF" font-size="18" font-weight="700" text-anchor="middle">HexaBlock Suite Backend — Variant Extensibility Overview (OCP / Bounded Generics / RNF-01)</text>
+  <rect x="30" y="80" width="1460" height="42" rx="8" ry="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.5" />
+  <text x="760" y="105" fill="#1E3A8A" font-size="13" font-weight="700" text-anchor="middle">Zero edits to generic use cases, controllers, AOP decorators, or PostgreSQL tables when adding a 4th variant — proven by test/application/VariantExtensibility.spec.ts.</text>
+  <rect x="30" y="142" width="390" height="700" rx="8" ry="8" fill="#F0FDF4" stroke="#15803D" stroke-width="1.8" />
+  <path d="M 38 142 H 412 Q 420 142 420 150 V 176 H 30 V 150 Q 30 142 38 142 Z" fill="#DCFCE7" stroke="#15803D" stroke-width="1.8" />
+  <text x="225" y="164" fill="#166534" font-size="14" font-weight="700" text-anchor="middle">Active Variants (3 Registered Today)</text>
+  <rect x="50" y="196" width="350" height="128" rx="8" ry="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.8" />
+  <text x="62" y="228" fill="#064E3B" font-size="13" font-weight="700" text-anchor="start">1. hexa_lines (ENDLESS)</text>
+  <text x="62" y="246" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">mode: 'ENDLESS'</text>
+  <text x="62" y="264" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">supportsLevels: false</text>
+  <text x="62" y="282" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">supportsPerLevelLeaderboard: false</text>
+  <text x="62" y="300" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">Monotonic high-score tracking</text>
+  <rect x="50" y="346" width="350" height="128" rx="8" ry="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.8" />
+  <text x="62" y="378" fill="#064E3B" font-size="13" font-weight="700" text-anchor="start">2. hexa_merge (ENDLESS)</text>
+  <text x="62" y="396" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">mode: 'ENDLESS'</text>
+  <text x="62" y="414" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">supportsLevels: false</text>
+  <text x="62" y="432" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">supportsPerLevelLeaderboard: false</text>
+  <text x="62" y="450" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">Monotonic high-score tracking</text>
+  <rect x="50" y="496" width="350" height="190" rx="8" ry="8" fill="#ECFDF5" stroke="#059669" stroke-width="1.8" />
+  <text x="62" y="541" fill="#064E3B" font-size="13" font-weight="700" text-anchor="start">3. hexa_fit (LEVEL_BASED)</text>
+  <text x="62" y="559" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">mode: 'LEVEL_BASED'</text>
+  <text x="62" y="577" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">supportsLevels: true</text>
+  <text x="62" y="595" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">supportsPerLevelLeaderboard: true</text>
+  <text x="62" y="613" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">levelConfigParser: HexaFitLevelConfigParser</text>
+  <text x="62" y="631" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">FitLevelConfig (exact area, parMoves/Seconds,</text>
+  <text x="62" y="649" fill="#064E3B" font-size="12" font-weight="400" text-anchor="start">unique levelId, solution) + 15 seeded levels</text>
+  <rect x="50" y="710" width="350" height="108" rx="8" ry="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5" />
+  <text x="62" y="741" fill="#78350F" font-size="13" font-weight="700" text-anchor="start">Zero Regression Guarantee</text>
+  <text x="62" y="759" fill="#78350F" font-size="12" font-weight="400" text-anchor="start">Existing variants remain 100% untouched</text>
+  <text x="62" y="777" fill="#78350F" font-size="12" font-weight="400" text-anchor="start">when registering new variants or publishing</text>
+  <text x="62" y="795" fill="#78350F" font-size="12" font-weight="400" text-anchor="start">new levels via POST /api/v1/levels.</text>
+  <rect x="460" y="142" width="570" height="700" rx="8" ry="8" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2.0" />
+  <path d="M 468 142 H 1022 Q 1030 142 1030 150 V 176 H 460 V 150 Q 460 142 468 142 Z" fill="#FEE2E2" stroke="#B91C1C" stroke-width="2.0" />
+  <text x="745" y="164" fill="#991B1B" font-size="14" font-weight="700" text-anchor="middle">CLOSED GENERIC CORE (0 Files Modified — OCP)</text>
+  <rect x="482" y="196" width="526" height="142" rx="8" ry="8" fill="#EDE9FE" stroke="#6D28D9" stroke-width="1.8" />
+  <text x="494" y="235" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Extension Seams (src/shared/core/domain)</text>
+  <text x="494" y="253" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• GameId.of(raw): slug syntax only (no hardcoded variant list)</text>
+  <text x="494" y="271" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• GameVariantRegistry: single source of truth for capabilities</text>
+  <text x="494" y="289" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• VariantLevelConfig { readonly kind: string }</text>
+  <text x="494" y="307" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• ILevelConfigParser&lt;TConfig extends VariantLevelConfig&gt;</text>
+  <rect x="482" y="360" width="526" height="126" rx="8" ry="8" fill="#FEE2E2" stroke="#B91C1C" stroke-width="1.8" />
+  <text x="494" y="400" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Domain Aggregates (Never Modified)</text>
+  <text x="494" y="418" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• PlayerProgress &amp; LevelRecord (monotonic merge BR-G3)</text>
+  <text x="494" y="436" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• LevelDefinition&lt;TConfig extends VariantLevelConfig&gt;</text>
+  <text x="494" y="454" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• LeaderboardEntry &amp; LeaderboardTieBreakerPolicy (BR-G4)</text>
+  <rect x="482" y="508" width="526" height="144" rx="8" ry="8" fill="#DCFCE7" stroke="#15803D" stroke-width="1.5" />
+  <text x="494" y="548" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">Use Cases, AOP &amp; Controllers (Never Modified)</text>
+  <text x="494" y="566" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• SyncProgress | GetPlayerProgress | GetLeaderboard</text>
+  <text x="494" y="584" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• ListLevels | PublishLevel | UpdateLevel</text>
+  <text x="494" y="602" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• 4 SOLID AOP Decorators (apply automatically to all variants)</text>
+  <text x="494" y="620" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• ProgressController | LeaderboardController | LevelsController</text>
+  <rect x="482" y="674" width="526" height="144" rx="8" ry="8" fill="#F3E8FF" stroke="#7E22CE" stroke-width="1.5" />
+  <text x="494" y="723" fill="#0F172A" font-size="13" font-weight="700" text-anchor="start">PostgreSQL 16 Schema &amp; Adapters (Never Modified)</text>
+  <text x="494" y="741" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• player_progress &amp; player_level_records (PK includes game_id)</text>
+  <text x="494" y="759" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• levels (PK game_id + level_number, config JSONB)</text>
+  <text x="494" y="777" fill="#0F172A" font-size="12" font-weight="400" text-anchor="start">• Postgres*Repository + LevelMapper (0 DDL migrations needed)</text>
+  <rect x="1070" y="142" width="420" height="700" rx="8" ry="8" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.2" stroke-dasharray="8,5" />
+  <path d="M 1078 142 H 1482 Q 1490 142 1490 150 V 176 H 1070 V 150 Q 1070 142 1078 142 Z" fill="#FFEDD5" stroke="#EA580C" stroke-width="2.2" />
+  <text x="1280" y="164" fill="#C2410C" font-size="14" font-weight="700" text-anchor="middle">4th Variant (e.g. hexa_fill) — ONLY ADD:</text>
+  <rect x="1090" y="196" width="380" height="134" rx="8" ry="8" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.2" stroke-dasharray="8,5" />
+  <text x="1102" y="240" fill="#7C2D12" font-size="13" font-weight="700" text-anchor="start">Step 1: Define FillLevelConfig</text>
+  <text x="1102" y="258" fill="#7C2D12" font-size="12" font-weight="400" text-anchor="start">implements VariantLevelConfig</text>
+  <text x="1102" y="276" fill="#7C2D12" font-size="12" font-weight="400" text-anchor="start">kind = 'hexa_fill'</text>
+  <text x="1102" y="294" fill="#7C2D12" font-size="12" font-weight="400" text-anchor="start">Enforces variant-specific geometry invariants</text>
+  <rect x="1090" y="352" width="380" height="134" rx="8" ry="8" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.2" stroke-dasharray="8,5" />
+  <text x="1102" y="396" fill="#7C2D12" font-size="13" font-weight="700" text-anchor="start">Step 2: Implement Parser Strategy</text>
+  <text x="1102" y="414" fill="#7C2D12" font-size="12" font-weight="400" text-anchor="start">HexaFillLevelConfigParser</text>
+  <text x="1102" y="432" fill="#7C2D12" font-size="12" font-weight="400" text-anchor="start">implements ILevelConfigParser&lt;FillLevelConfig&gt;</text>
+  <text x="1102" y="450" fill="#7C2D12" font-size="12" font-weight="400" text-anchor="start">parse(raw) -&gt; FillLevelConfig | toJSON(cfg)</text>
+  <rect x="1090" y="508" width="380" height="158" rx="8" ry="8" fill="#FFF7ED" stroke="#EA580C" stroke-width="2.2" stroke-dasharray="8,5" />
+  <text x="1102" y="546" fill="#7C2D12" font-size="13" font-weight="700" text-anchor="start">Step 3: Register in GameVariantRegistry</text>
+  <text x="1102" y="564" fill="#7C2D12" font-size="12" font-weight="400" text-anchor="start">registry.withVariant({</text>
+  <text x="1102" y="582" fill="#7C2D12" font-size="12" font-weight="400" text-anchor="start">  gameId: GameId.of('hexa_fill'),</text>
+  <text x="1102" y="600" fill="#7C2D12" font-size="12" font-weight="400" text-anchor="start">  mode: 'LEVEL_BASED', supportsLevels: true,</text>
+  <text x="1102" y="618" fill="#7C2D12" font-size="12" font-weight="400" text-anchor="start">  levelConfigParser: new HexaFillLevelConfigParser()</text>
+  <text x="1102" y="636" fill="#7C2D12" font-size="12" font-weight="400" text-anchor="start">})</text>
+  <rect x="1090" y="690" width="380" height="128" rx="8" ry="8" fill="#FFFBEB" stroke="#D97706" stroke-width="1.5" />
+  <text x="1102" y="731" fill="#78350F" font-size="13" font-weight="700" text-anchor="start">Step 4 (Optional): Seed or Publish Levels</text>
+  <text x="1102" y="749" fill="#78350F" font-size="12" font-weight="400" text-anchor="start">Publish levels via POST /api/v1/levels (ADMIN)</text>
+  <text x="1102" y="767" fill="#78350F" font-size="12" font-weight="400" text-anchor="start">or add an idempotent startup seeder.</text>
+  <text x="1102" y="785" fill="#78350F" font-size="12" font-weight="400" text-anchor="start">For a new ENDLESS variant, ONLY Step 3 is needed!</text>
+  <path d="M 400 260 L 441 260 L 441 231 L 482 231" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#arrow-059669)" />
+  <rect x="399" y="234" width="84" height="20" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="441" y="248" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">registered</text>
+  <path d="M 400 410 L 441 410 L 441 267 L 482 267" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#arrow-059669)" />
+  <rect x="399" y="327" width="84" height="20" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="441" y="341" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">registered</text>
+  <path d="M 400 562 L 441 562 L 441 309 L 482 309" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#arrow-059669)" />
+  <rect x="399" y="424" width="84" height="20" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="441" y="438" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">registered</text>
+  <path d="M 1090 263 L 1049 263 L 1049 231 L 1008 231" fill="none" stroke="#EA580C" stroke-width="2.2" marker-end="url(#arrow-EA580C)" stroke-dasharray="6,4" />
+  <rect x="1007" y="236" width="84" height="20" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="1049" y="250" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">implements</text>
+  <path d="M 1090 419 L 1049 419 L 1049 274 L 1008 274" fill="none" stroke="#EA580C" stroke-width="2.2" marker-end="url(#arrow-EA580C)" stroke-dasharray="6,4" />
+  <rect x="1007" y="335" width="84" height="20" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="1049" y="349" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">implements</text>
+  <path d="M 1090 555 L 1049 555 L 1049 316 L 1008 316" fill="none" stroke="#EA580C" stroke-width="2.2" marker-end="url(#arrow-EA580C)" stroke-dasharray="6,4" />
+  <rect x="997" y="424" width="105" height="20" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1" />
+  <text x="1049" y="438" fill="#0F172A" font-size="11" font-weight="600" text-anchor="middle">withVariant()</text>
+</svg>

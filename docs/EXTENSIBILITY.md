@@ -4,9 +4,9 @@ This document explains how the HexaBlock Suite backend models variability across
 
 > **Scope note:** `hexa_sort` is explicitly out of scope for this repository. Do not create `hexa_sort` levels, seeds, endpoints, or fixtures. The step-by-step example below uses a hypothetical `LEVEL_BASED` **GameVariant** named `hexa_fill`.
 
-![Variant Extensibility Architecture](diagrams/extensibility.svg)
+![Variant Extensibility Architecture](diagrams/extensibility/extensibility.svg)
 
-*(Diagram source: [docs/diagrams/extensibility.puml](diagrams/extensibility.puml))*
+*(Editable sources: [extensibility.drawio](diagrams/extensibility/extensibility.drawio) · [extensibility.puml](diagrams/extensibility/extensibility.puml))*
 
 ---
 
